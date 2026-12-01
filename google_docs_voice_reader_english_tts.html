@@ -1,0 +1,1198 @@
+<!DOCTYPE html>
+<html lang="fr" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Google Docs Voice Reader (English TTS)</title>
+    <!-- Chargement de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Police Inter pour un rendu Fluent Design Windows 11 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Icônes Lucide -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Segoe UI', 'sans-serif'],
+                    },
+                    colors: {
+                        fluent: {
+                            blue: '#0067c0',
+                            blueHover: '#005a9e',
+                            darkBg: '#1c1c1c',
+                            darkCard: '#262626',
+                            darkBorder: '#383838'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Barres de défilement épurées style Windows 11 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(156, 163, 175, 0.45);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(107, 114, 128, 0.75);
+        }
+
+        /* Curseurs (sliders) Fluent Design */
+        input[type="range"] {
+            -webkit-appearance: none;
+            appearance: none;
+            background: transparent;
+            cursor: pointer;
+        }
+        input[type="range"]::-webkit-slider-runnable-track {
+            height: 5px;
+            border-radius: 999px;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            margin-top: -5.5px;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: #0067c0;
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+            transition: transform 0.15s ease, background-color 0.15s ease;
+        }
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.18);
+            background: #005a9e;
+        }
+
+        /* Surlignage dynamique de la phrase en cours de lecture */
+        .sentence-block {
+            transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+            border-left: 3px solid transparent;
+        }
+        .sentence-active {
+            background-color: rgba(0, 103, 192, 0.12);
+            border-left-color: #0067c0;
+            color: #0f172a;
+        }
+        .dark .sentence-active {
+            background-color: rgba(56, 189, 248, 0.18);
+            border-left-color: #38bdf8;
+            color: #f8fafc;
+        }
+    </style>
+</head>
+<body class="bg-[#f3f3f3] dark:bg-fluent-darkBg text-slate-800 dark:text-slate-100 min-h-screen flex flex-col pb-32 sm:pb-28 transition-colors duration-200 selection:bg-blue-600 selection:text-white">
+
+    <!-- En-tête Fluent Design (Windows 11) -->
+    <header class="sticky top-0 z-30 bg-white/80 dark:bg-fluent-darkCard/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-fluent-darkBorder">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Logo et Titre -->
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0067c0] to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/20 shrink-0">
+                    <i data-lucide="headphones" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                            Google Docs Voice Reader
+                        </h1>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-[#0067c0] dark:bg-blue-950 dark:text-sky-300 border border-blue-200/60 dark:border-blue-800/60">
+                            English TTS
+                        </span>
+                    </div>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+                        Lecteur vocal haute qualité pour documents anglais • Optimisé Windows 11
+                    </p>
+                </div>
+            </div>
+
+            <!-- Actions rapides d'en-tête -->
+            <div class="flex items-center gap-2">
+                <!-- Bouton charger texte d'exemple anglais -->
+                <button id="loadSampleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-neutral-700 transition cursor-pointer">
+                    <i data-lucide="sparkles" class="w-4 h-4 text-[#0067c0] dark:text-sky-400"></i>
+                    <span>Exemple EN</span>
+                </button>
+
+                <!-- Bouton raccourcis clavier -->
+                <button id="shortcutsHelpBtn" type="button" title="Raccourcis clavier" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-neutral-700 transition cursor-pointer">
+                    <i data-lucide="keyboard" class="w-4 h-4"></i>
+                </button>
+
+                <!-- Bouton Thème Clair / Sombre -->
+                <button id="themeToggle" type="button" title="Basculer thème clair / sombre" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-neutral-700 transition cursor-pointer">
+                    <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
+                    <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteneur de notifications Toast (remplace alert()) -->
+    <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+    <!-- Contenu Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+
+        <!-- Carte 1 : Importation Google Docs & Fichiers Locaux -->
+        <section class="bg-white dark:bg-fluent-darkCard rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="gdocsUrlInput" class="text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
+                    <i data-lucide="file-text" class="w-4 h-4 text-[#0067c0] dark:text-sky-400"></i>
+                    Source du document anglais (Google Docs ou fichier local)
+                </label>
+                <span id="docIdBadge" class="hidden text-xs font-mono px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#0067c0] dark:text-sky-300 border border-blue-200/70 dark:border-blue-800">
+                    ID : ...
+                </span>
+            </div>
+
+            <!-- Champ URL Google Docs + Boutons -->
+            <div class="flex flex-col md:flex-row gap-2.5">
+                <div class="relative flex-1">
+                    <input
+                        type="url"
+                        id="gdocsUrlInput"
+                        placeholder="Collez le lien Google Docs ici (ex: https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit)"
+                        class="w-full rounded-xl bg-slate-50 dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 pl-3.5 pr-9 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0067c0] dark:focus:ring-sky-500 focus:border-transparent transition"
+                    >
+                    <button id="clearUrlBtn" type="button" title="Effacer le lien" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
+                    <button id="fetchDocBtn" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0067c0] hover:bg-[#005a9e] active:scale-[0.99] text-white font-medium text-sm shadow-xs transition whitespace-nowrap cursor-pointer">
+                        <i data-lucide="download-cloud" class="w-4 h-4"></i>
+                        <span>Importer Docs</span>
+                    </button>
+
+                    <!-- Import fichier local .txt / .md -->
+                    <input type="file" id="localFileInput" accept=".txt,.md,text/plain,text/markdown" class="hidden">
+                    <button id="importFileBtn" type="button" title="Importer un fichier .txt ou .md depuis votre PC" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 font-medium text-sm border border-slate-200 dark:border-neutral-700 transition whitespace-nowrap cursor-pointer">
+                        <i data-lucide="folder-open" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
+                        <span>Fichier .txt/.md</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Encart pédagogique en cas de blocage CORS / Document privé -->
+            <div id="corsHelpBanner" class="hidden rounded-xl p-4 bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-100 text-xs sm:text-sm space-y-2.5">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-2.5">
+                        <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
+                        <div class="space-y-1">
+                            <p class="font-semibold">Accès direct bloqué par Google (Document privé ou sécurité navigateur CORS)</p>
+                            <p class="text-xs text-amber-800 dark:text-amber-200/90 leading-relaxed">
+                                Google empêche le téléchargement automatique si le document n'est pas partagé publiquement (<em>« Tous les utilisateurs disposant du lien »</em>). Vous pouvez ouvrir l'export brut dans un nouvel onglet (où votre session Google est active) ou copier-coller le texte directement :
+                            </p>
+                        </div>
+                    </div>
+                    <button id="closeCorsBannerBtn" type="button" class="text-amber-700 dark:text-amber-300 hover:opacity-75 p-1 cursor-pointer">
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 pl-7">
+                    <a id="openRawExportLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition">
+                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        Ouvrir l'export brut (.txt) dans un nouvel onglet
+                    </a>
+                    <button id="bannerPasteBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-800 text-slate-800 dark:text-slate-100 border border-amber-300 dark:border-neutral-600 hover:bg-slate-50 dark:hover:bg-neutral-700 transition cursor-pointer">
+                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
+                        Coller depuis le presse-papiers
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Carte 2 : Paramètres Vocaux Anglais (Voix US/UK, Vitesse, Tonalité) -->
+        <section class="bg-white dark:bg-fluent-darkCard rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                
+                <!-- Sélecteur de Voix Anglaise -->
+                <div class="md:col-span-6 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="voiceSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                            <i data-lucide="mic" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
+                            Voix anglaise (Windows / Navigateur)
+                            <span id="accentBadge" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-[#0067c0] dark:bg-blue-950 dark:text-sky-300">
+                                EN
+                            </span>
+                        </label>
+                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
+                            <input type="checkbox" id="englishOnlyToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
+                            <span>Anglais uniquement</span>
+                        </label>
+                    </div>
+                    <div class="relative">
+                        <select id="voiceSelect" class="w-full appearance-none rounded-xl bg-slate-50 dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 pl-3.5 pr-9 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0067c0] dark:focus:ring-sky-500 transition cursor-pointer">
+                            <option value="">Chargement des voix anglaises...</option>
+                        </select>
+                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"></i>
+                    </div>
+                </div>
+
+                <!-- Réglage Vitesse (0.5x à 2.0x) -->
+                <div class="md:col-span-3 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="rateSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Vitesse
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <span id="rateValue" class="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#0067c0] dark:text-sky-300">1.0x</span>
+                            <button id="resetRateBtn" type="button" title="Réinitialiser à 1.0x" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline cursor-pointer">1x</button>
+                        </div>
+                    </div>
+                    <input type="range" id="rateSlider" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full bg-slate-200 dark:bg-neutral-700 rounded-lg">
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                        <span>0.5x</span>
+                        <span>1.0x</span>
+                        <span>2.0x</span>
+                    </div>
+                </div>
+
+                <!-- Réglage Tonalité / Pitch (0.7 à 1.3) -->
+                <div class="md:col-span-3 space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="pitchSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                            Tonalité (Pitch)
+                        </label>
+                        <div class="flex items-center gap-1.5">
+                            <span id="pitchValue" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300">1.0</span>
+                            <button id="resetPitchBtn" type="button" title="Réinitialiser à 1.0" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline cursor-pointer">1.0</button>
+                        </div>
+                    </div>
+                    <input type="range" id="pitchSlider" min="0.7" max="1.3" step="0.05" value="1.0" class="w-full bg-slate-200 dark:bg-neutral-700 rounded-lg">
+                    <div class="flex justify-between text-[10px] text-slate-400">
+                        <span>0.7 (Grave)</span>
+                        <span>1.0</span>
+                        <span>1.3 (Aigu)</span>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Carte 3 : Zone d'Édition / Collage et Mode Lecture Suivie -->
+        <section class="bg-white dark:bg-fluent-darkCard rounded-2xl shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder flex-1 flex flex-col overflow-hidden">
+            
+            <!-- Barre d'onglets et outils du document -->
+            <div class="px-4 sm:px-5 py-3 bg-slate-50/80 dark:bg-neutral-900/60 border-b border-slate-200/80 dark:border-fluent-darkBorder flex flex-wrap items-center justify-between gap-3">
+                <!-- Bascule Mode Édition / Mode Lecture suivie -->
+                <div class="inline-flex rounded-xl bg-slate-200/70 dark:bg-neutral-800 p-1">
+                    <button id="tabEditMode" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer">
+                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
+                        <span>Édition / Collage</span>
+                    </button>
+                    <button id="tabReadMode" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                        <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+                        <span>Lecture suivie</span>
+                    </button>
+                </div>
+
+                <!-- Boutons Presse-papiers & Effacer -->
+                <div class="flex items-center gap-2">
+                    <button id="pasteClipboardBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-700 transition cursor-pointer">
+                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
+                        <span>Coller</span>
+                    </button>
+                    <button id="clearTextBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-neutral-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-neutral-700 transition cursor-pointer">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>Effacer</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Contenu : Éditeur ou Vue Interactive -->
+            <div class="flex-1 flex flex-col min-h-[360px]">
+                <!-- Mode Édition -->
+                <textarea
+                    id="textEditor"
+                    lang="en"
+                    placeholder="Paste your English Google Docs content here (Ctrl+V), import a .txt/.md file, or load the sample text..."
+                    class="w-full flex-1 min-h-[360px] p-5 sm:p-6 bg-transparent text-slate-800 dark:text-slate-100 text-base sm:text-[17px] leading-relaxed resize-y focus:outline-none placeholder-slate-400"
+                ></textarea>
+
+                <!-- Mode Lecture Suivie (Surlignage en temps réel) -->
+                <div
+                    id="readingView"
+                    lang="en"
+                    class="hidden w-full flex-1 min-h-[360px] max-h-[540px] overflow-y-auto p-5 sm:p-6 space-y-2.5 text-base sm:text-[17px] leading-relaxed"
+                >
+                    <!-- Phrases générées dynamiquement -->
+                </div>
+            </div>
+
+            <!-- Pied de document : Compteur de mots & Temps restant estimé -->
+            <div class="px-5 py-2.5 bg-slate-50/90 dark:bg-neutral-900/70 border-t border-slate-200/80 dark:border-fluent-darkBorder flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <div class="flex items-center gap-4">
+                    <span id="wordCountLabel" class="font-medium text-slate-700 dark:text-slate-300">0 mot</span>
+                    <span id="sentenceCountLabel">0 phrase</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                        <input type="checkbox" id="autoScrollToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
+                        <span>Défilement auto</span>
+                    </label>
+                    <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+                        <i data-lucide="clock" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
+                        <span>Temps restant : <strong id="remainingTimeLabel">0 min</strong></span>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Barre de Contrôle Audio Fixe en Bas (Fluent Design) -->
+    <footer class="fixed bottom-0 inset-x-0 z-40 bg-white/90 dark:bg-fluent-darkCard/90 backdrop-blur-xl border-t border-slate-200/90 dark:border-fluent-darkBorder shadow-lg">
+        <!-- Barre de progression fine tout en haut du footer -->
+        <div class="w-full h-1.5 bg-slate-200 dark:bg-neutral-800 overflow-hidden">
+            <div id="globalProgressBar" class="h-full bg-[#0067c0] dark:bg-sky-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- Indicateur d'état et progression textuelle -->
+            <div class="flex items-center gap-3 min-w-[140px]">
+                <span id="statusIndicator" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300">
+                    <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+                    <span id="statusText">Prêt</span>
+                </span>
+                <span id="sentenceProgressText" class="text-xs font-medium text-slate-500 dark:text-slate-400 hidden sm:inline">
+                    Phrase 0 / 0
+                </span>
+            </div>
+
+            <!-- Boutons centraux de contrôle de lecture -->
+            <div class="flex items-center gap-2 sm:gap-3 mx-auto sm:mx-0">
+                <!-- Phrase précédente -->
+                <button id="prevBtn" type="button" title="Phrase précédente (Flèche Gauche)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 transition active:scale-95 cursor-pointer">
+                    <i data-lucide="skip-back" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
+
+                <!-- Bouton Principal Lecture / Pause -->
+                <button id="playPauseBtn" type="button" title="Lecture / Pause (Espace)" class="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-[#0067c0] hover:bg-[#005a9e] text-white font-semibold text-sm shadow-md shadow-blue-600/20 transition active:scale-95 cursor-pointer min-w-[130px]">
+                    <i data-lucide="play" id="playIcon" class="w-4 h-4 sm:w-5 sm:h-5 fill-current"></i>
+                    <i data-lucide="pause" id="pauseIcon" class="w-4 h-4 sm:w-5 sm:h-5 fill-current hidden"></i>
+                    <span id="playPauseText">Lecture</span>
+                </button>
+
+                <!-- Phrase suivante -->
+                <button id="nextBtn" type="button" title="Phrase suivante (Flèche Droite)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 transition active:scale-95 cursor-pointer">
+                    <i data-lucide="skip-forward" class="w-4 h-4 sm:w-5 sm:h-5"></i>
+                </button>
+
+                <!-- Bouton Stop -->
+                <button id="stopBtn" type="button" title="Arrêter et revenir au début" class="p-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-neutral-800 dark:hover:bg-rose-950/40 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 transition active:scale-95 cursor-pointer">
+                    <i data-lucide="square" class="w-4 h-4 sm:w-5 sm:h-5 fill-current"></i>
+                </button>
+            </div>
+
+            <!-- Pourcentage de progression à droite -->
+            <div class="hidden md:flex items-center justify-end min-w-[100px] text-xs font-semibold text-slate-600 dark:text-slate-300">
+                <span id="percentText">0%</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modale discrète Raccourcis Clavier -->
+    <div id="shortcutsModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white dark:bg-fluent-darkCard rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 dark:border-fluent-darkBorder space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 class="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="keyboard" class="w-5 h-5 text-[#0067c0] dark:text-sky-400"></i>
+                    Raccourcis clavier rapides
+                </h3>
+                <button id="closeShortcutsModalBtn" type="button" class="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div class="space-y-2.5 text-sm text-slate-600 dark:text-slate-300">
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-neutral-800">
+                    <span>Lecture / Pause</span>
+                    <kbd class="px-2 py-1 text-xs font-semibold bg-slate-100 dark:bg-neutral-800 rounded-md border border-slate-300 dark:border-neutral-700">Espace</kbd>
+                </div>
+                <div class="flex items-center justify-between py-1.5 border-b border-slate-100 dark:border-neutral-800">
+                    <span>Phrase précédente</span>
+                    <kbd class="px-2 py-1 text-xs font-semibold bg-slate-100 dark:bg-neutral-800 rounded-md border border-slate-300 dark:border-neutral-700">← Flèche Gauche</kbd>
+                </div>
+                <div class="flex items-center justify-between py-1.5">
+                    <span>Phrase suivante</span>
+                    <kbd class="px-2 py-1 text-xs font-semibold bg-slate-100 dark:bg-neutral-800 rounded-md border border-slate-300 dark:border-neutral-700">→ Flèche Droite</kbd>
+                </div>
+                <p class="text-xs text-slate-400 pt-1">
+                    Note : Les raccourcis sont actifs lorsque le curseur n'est pas dans un champ de saisie de texte.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Google Docs Voice Reader (English TTS)
+         * Optimisé pour Windows 11 (Edge / Chrome / Firefox) et mobile.
+         */
+
+        // Initialisation des icônes Lucide
+        lucide.createIcons();
+
+        // --- TEXTE D'EXEMPLE EN ANGLAIS RICHE (INCLUANT ABRÉVIATIONS COURANTES) ---
+        const SAMPLE_ENGLISH_TEXT = `Welcome to Google Docs Voice Reader, a modern text-to-speech companion designed for Windows 11.
+
+Whether you are reviewing an academic paper by Dr. Smith, reading a business proposal from Mr. Johnson, or catching up on international news from the U.S. and the U.K., listening to your documents aloud helps improve focus and catch subtle writing errors.
+
+Notice how our smart sentence parser handles common English abbreviations—such as Mrs. Davis, Prof. Williams, e.g., i.e., vs., and etc.—without cutting sentences prematurely!
+
+For the most natural experience on Windows 11, open this app in Microsoft Edge and select one of the neural voices like Microsoft Aria Online, Jenny, Guy, or Sonia. You can also click on any sentence in the "Lecture suivie" tab to jump directly to that part of the document.`;
+
+        // --- ÉTAT GLOBAL DE L'APPLICATION ---
+        const state = {
+            sentences: [],          // Tableau d'objets { id, text, wordCount }
+            currentIndex: 0,        // Index de la phrase courante
+            isPlaying: false,       // Lecture active
+            isPaused: false,        // Lecture en pause
+            voices: [],             // Liste complète des voix système
+            selectedVoiceURI: '',   // URI de la voix sélectionnée
+            rate: 1.0,              // Vitesse (0.5 à 2.0)
+            pitch: 1.0,             // Tonalité (0.7 à 1.3)
+            viewMode: 'edit',       // 'edit' ou 'read'
+            exportUrl: ''           // URL d'export brut Google Docs
+        };
+
+        // --- RÉFÉRENCES DOM ---
+        const els = {
+            themeToggle: document.getElementById('themeToggle'),
+            loadSampleBtn: document.getElementById('loadSampleBtn'),
+            shortcutsHelpBtn: document.getElementById('shortcutsHelpBtn'),
+            shortcutsModal: document.getElementById('shortcutsModal'),
+            closeShortcutsModalBtn: document.getElementById('closeShortcutsModalBtn'),
+
+            gdocsUrlInput: document.getElementById('gdocsUrlInput'),
+            clearUrlBtn: document.getElementById('clearUrlBtn'),
+            fetchDocBtn: document.getElementById('fetchDocBtn'),
+            importFileBtn: document.getElementById('importFileBtn'),
+            localFileInput: document.getElementById('localFileInput'),
+            docIdBadge: document.getElementById('docIdBadge'),
+
+            corsHelpBanner: document.getElementById('corsHelpBanner'),
+            closeCorsBannerBtn: document.getElementById('closeCorsBannerBtn'),
+            openRawExportLink: document.getElementById('openRawExportLink'),
+            bannerPasteBtn: document.getElementById('bannerPasteBtn'),
+
+            voiceSelect: document.getElementById('voiceSelect'),
+            accentBadge: document.getElementById('accentBadge'),
+            englishOnlyToggle: document.getElementById('englishOnlyToggle'),
+            rateSlider: document.getElementById('rateSlider'),
+            rateValue: document.getElementById('rateValue'),
+            resetRateBtn: document.getElementById('resetRateBtn'),
+            pitchSlider: document.getElementById('pitchSlider'),
+            pitchValue: document.getElementById('pitchValue'),
+            resetPitchBtn: document.getElementById('resetPitchBtn'),
+
+            tabEditMode: document.getElementById('tabEditMode'),
+            tabReadMode: document.getElementById('tabReadMode'),
+            pasteClipboardBtn: document.getElementById('pasteClipboardBtn'),
+            clearTextBtn: document.getElementById('clearTextBtn'),
+            textEditor: document.getElementById('textEditor'),
+            readingView: document.getElementById('readingView'),
+
+            wordCountLabel: document.getElementById('wordCountLabel'),
+            sentenceCountLabel: document.getElementById('sentenceCountLabel'),
+            autoScrollToggle: document.getElementById('autoScrollToggle'),
+            remainingTimeLabel: document.getElementById('remainingTimeLabel'),
+
+            globalProgressBar: document.getElementById('globalProgressBar'),
+            statusDot: document.getElementById('statusDot'),
+            statusText: document.getElementById('statusText'),
+            sentenceProgressText: document.getElementById('sentenceProgressText'),
+            prevBtn: document.getElementById('prevBtn'),
+            playPauseBtn: document.getElementById('playPauseBtn'),
+            playIcon: document.getElementById('playIcon'),
+            pauseIcon: document.getElementById('pauseIcon'),
+            playPauseText: document.getElementById('playPauseText'),
+            nextBtn: document.getElementById('nextBtn'),
+            stopBtn: document.getElementById('stopBtn'),
+            percentText: document.getElementById('percentText'),
+
+            toastContainer: document.getElementById('toastContainer')
+        };
+
+        // --- NOTIFICATIONS TOAST ---
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            const styles = {
+                info: 'bg-slate-900 dark:bg-neutral-800 text-white border-slate-700',
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                warning: 'bg-amber-600 text-white border-amber-500',
+                error: 'bg-rose-600 text-white border-rose-500'
+            };
+            toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg border text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.textContent = message;
+            els.toastContainer.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // --- THÈME CLAIR / SOMBRE ---
+        function initTheme() {
+            const saved = localStorage.getItem('gdocs_en_tts_theme');
+            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        }
+        els.themeToggle.addEventListener('click', () => {
+            const isDark = document.documentElement.classList.toggle('dark');
+            localStorage.setItem('gdocs_en_tts_theme', isDark ? 'dark' : 'light');
+        });
+
+        // --- GESTION DES VOIX ANGLAISES (WINDOWS 11 / EDGE / CHROME) ---
+        const synth = window.speechSynthesis;
+        let activeUtterance = null;
+
+        function getAccentLabel(langCode) {
+            const lower = (langCode || '').toLowerCase();
+            if (lower.includes('us')) return 'US';
+            if (lower.includes('gb') || lower.includes('uk')) return 'UK';
+            if (lower.includes('au')) return 'AU';
+            if (lower.includes('ca')) return 'CA';
+            if (lower.includes('ie')) return 'IE';
+            if (lower.includes('in')) return 'IN';
+            if (lower.startsWith('en')) return 'EN';
+            return langCode.toUpperCase();
+        }
+
+        function updateAccentBadge() {
+            const chosen = state.voices.find(v => v.voiceURI === state.selectedVoiceURI);
+            if (chosen) {
+                els.accentBadge.textContent = getAccentLabel(chosen.lang);
+            }
+        }
+
+        function loadVoices() {
+            const allVoices = synth.getVoices();
+            if (!allVoices.length) return;
+
+            state.voices = allVoices;
+            const englishOnly = els.englishOnlyToggle.checked;
+
+            let filtered = englishOnly
+                ? allVoices.filter(v => v.lang.toLowerCase().startsWith('en'))
+                : allVoices;
+
+            if (filtered.length === 0) {
+                filtered = allVoices;
+            }
+
+            // Tri intelligent : voix anglaises d'abord, puis voix naturelles Windows 11 / Edge / Google
+            filtered.sort((a, b) => {
+                const aEn = a.lang.toLowerCase().startsWith('en') ? 1 : 0;
+                const bEn = b.lang.toLowerCase().startsWith('en') ? 1 : 0;
+                if (aEn !== bEn) return bEn - aEn;
+
+                // Priorité aux voix haute qualité connues sous Windows 11 / Edge / Chrome
+                const priorityRegex = /aria|jenny|guy|sonia|ryan|libby|natasha|william|natural|online|google us english|google uk english/i;
+                const aPrio = priorityRegex.test(a.name) ? 1 : 0;
+                const bPrio = priorityRegex.test(b.name) ? 1 : 0;
+                if (aPrio !== bPrio) return bPrio - aPrio;
+
+                return a.name.localeCompare(b.name);
+            });
+
+            els.voiceSelect.innerHTML = '';
+            filtered.forEach(voice => {
+                const option = document.createElement('option');
+                option.value = voice.voiceURI;
+                const accent = getAccentLabel(voice.lang);
+                const cleanName = voice.name
+                    .replace('Microsoft ', '')
+                    .replace('Desktop ', '')
+                    .replace('Online (Natural) - ', '✨ ');
+                option.textContent = `[${accent}] ${cleanName} (${voice.lang})`;
+                els.voiceSelect.appendChild(option);
+            });
+
+            // Conserver la voix actuelle ou sélectionner la meilleure voix anglaise par défaut
+            if (state.selectedVoiceURI && filtered.some(v => v.voiceURI === state.selectedVoiceURI)) {
+                els.voiceSelect.value = state.selectedVoiceURI;
+            } else if (filtered.length > 0) {
+                els.voiceSelect.value = filtered[0].voiceURI;
+                state.selectedVoiceURI = filtered[0].voiceURI;
+            }
+
+            updateAccentBadge();
+        }
+
+        loadVoices();
+        if (speechSynthesis.onvoiceschanged !== undefined) {
+            speechSynthesis.onvoiceschanged = loadVoices;
+        }
+        els.englishOnlyToggle.addEventListener('change', loadVoices);
+        els.voiceSelect.addEventListener('change', (e) => {
+            state.selectedVoiceURI = e.target.value;
+            updateAccentBadge();
+            if (state.isPlaying && !state.isPaused) {
+                speakCurrentSentence();
+            }
+        });
+
+        // --- DÉCOUPAGE INTELLIGENT EN PHRASES (PRÉSERVANT LES ABRÉVIATIONS ANGLAISES) ---
+        function splitEnglishSentences(rawText) {
+            const text = rawText.trim();
+            if (!text) return [];
+
+            // Protection temporaire des abréviations anglaises courantes pour éviter les coupures artificielles
+            const PLACEHOLDER = '\uE000';
+            const abbreviations = [
+                'Mr.', 'Mrs.', 'Ms.', 'Dr.', 'Prof.', 'Sr.', 'Jr.', 'St.', 'Rev.', 'Hon.',
+                'U.S.', 'U.K.', 'U.N.', 'E.U.', 'e.g.', 'i.e.', 'etc.', 'vs.', 'approx.', 'dept.', 'est.', 'fig.', 'inc.', 'ltd.', 'co.'
+            ];
+
+            const paragraphs = text.split(/\n+/);
+            const sentencesList = [];
+            let idCounter = 0;
+
+            paragraphs.forEach((para) => {
+                let workingPara = para.trim();
+                if (!workingPara) return;
+
+                // Remplacer les points des abréviations par le caractère de substitution
+                abbreviations.forEach(abbr => {
+                    const escaped = abbr.replace(/\./g, '\\.');
+                    const regex = new RegExp(`\\b${escaped}`, 'gi');
+                    workingPara = workingPara.replace(regex, (match) => match.replace(/\./g, PLACEHOLDER));
+                });
+
+                // Découpage sur ponctuation forte (. ! ? …) suivie d'un espace ou fin de paragraphe
+                const rawChunks = workingPara.match(/[^.!?…]+[.!?…]+(?:["'”’)\]]+)?(?:\s|$)|[^.!?…]+$/g) || [workingPara];
+
+                rawChunks.forEach(chunk => {
+                    // Restaurer les vrais points dans les abréviations
+                    const restored = chunk.replace(new RegExp(PLACEHOLDER, 'g'), '.').trim();
+                    if (restored) {
+                        const words = restored.split(/\s+/).filter(Boolean).length;
+                        sentencesList.push({
+                            id: idCounter++,
+                            text: restored,
+                            wordCount: words
+                        });
+                    }
+                });
+            });
+
+            return sentencesList;
+        }
+
+        // --- STATISTIQUES, TEMPS RESTANT & RENDU DE LA VUE LECTURE ---
+        function refreshDocumentState() {
+            const raw = els.textEditor.value;
+            state.sentences = splitEnglishSentences(raw);
+
+            const totalWords = state.sentences.reduce((sum, s) => sum + s.wordCount, 0);
+            els.wordCountLabel.textContent = `${totalWords} mot${totalWords > 1 ? 's' : ''}`;
+            els.sentenceCountLabel.textContent = `${state.sentences.length} phrase${state.sentences.length > 1 ? 's' : ''}`;
+
+            if (state.currentIndex >= state.sentences.length) {
+                state.currentIndex = 0;
+            }
+
+            renderReadingSentences();
+            updateProgressAndTime();
+        }
+
+        function updateProgressAndTime() {
+            const total = state.sentences.length;
+            const currentPos = total > 0 ? Math.min(state.currentIndex + 1, total) : 0;
+            const completedCount = (state.isPlaying || state.isPaused) ? state.currentIndex : state.currentIndex;
+            const percent = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+
+            els.sentenceProgressText.textContent = `Phrase ${currentPos} / ${total}`;
+            els.percentText.textContent = `${percent}%`;
+            els.globalProgressBar.style.width = `${percent}%`;
+
+            // Calcul des mots restants à partir de la phrase actuelle
+            let remainingWords = 0;
+            for (let i = state.currentIndex; i < total; i++) {
+                remainingWords += state.sentences[i].wordCount;
+            }
+
+            // Vitesse moyenne en anglais : ~165 mots/min à 1.0x
+            const wordsPerMin = 165 * state.rate;
+            const minutesLeft = remainingWords / wordsPerMin;
+
+            if (remainingWords === 0) {
+                els.remainingTimeLabel.textContent = '0 min';
+            } else if (minutesLeft < 1) {
+                els.remainingTimeLabel.textContent = `${Math.max(1, Math.ceil(minutesLeft * 60))} sec`;
+            } else {
+                const mins = Math.floor(minutesLeft);
+                const secs = Math.round((minutesLeft - mins) * 60);
+                els.remainingTimeLabel.textContent = secs > 0 ? `${mins} min ${secs} s` : `${mins} min`;
+            }
+        }
+
+        function renderReadingSentences() {
+            els.readingView.innerHTML = '';
+
+            if (state.sentences.length === 0) {
+                els.readingView.innerHTML = `<p class="text-slate-400 italic">Aucun texte disponible. Passez en mode « Édition / Collage » ou chargez l'exemple anglais.</p>`;
+                return;
+            }
+
+            state.sentences.forEach((sentence) => {
+                const p = document.createElement('p');
+                p.textContent = sentence.text;
+                p.dataset.id = sentence.id;
+                p.title = 'Cliquer pour démarrer la lecture à cette phrase';
+                p.className = 'sentence-block px-3.5 py-2 rounded-xl cursor-pointer text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-neutral-800/80';
+
+                if (sentence.id === state.currentIndex && (state.isPlaying || state.isPaused || state.currentIndex > 0)) {
+                    p.classList.add('sentence-active');
+                }
+
+                p.addEventListener('click', () => {
+                    state.currentIndex = sentence.id;
+                    speakCurrentSentence();
+                });
+
+                els.readingView.appendChild(p);
+            });
+        }
+
+        function highlightCurrentSentence() {
+            const blocks = els.readingView.querySelectorAll('.sentence-block');
+            blocks.forEach((el) => {
+                const id = parseInt(el.dataset.id, 10);
+                if (id === state.currentIndex) {
+                    el.classList.add('sentence-active');
+                    if (els.autoScrollToggle.checked && state.viewMode === 'read') {
+                        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    }
+                } else {
+                    el.classList.remove('sentence-active');
+                }
+            });
+            updateProgressAndTime();
+        }
+
+        // --- BASCULE ENTRE ÉDITION ET LECTURE SUIVIE ---
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            if (mode === 'edit') {
+                els.textEditor.classList.remove('hidden');
+                els.readingView.classList.add('hidden');
+
+                els.tabEditMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
+                els.tabReadMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+            } else {
+                renderReadingSentences();
+                els.textEditor.classList.add('hidden');
+                els.readingView.classList.remove('hidden');
+
+                els.tabReadMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
+                els.tabEditMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+                highlightCurrentSentence();
+            }
+        }
+
+        els.tabEditMode.addEventListener('click', () => setViewMode('edit'));
+        els.tabReadMode.addEventListener('click', () => setViewMode('read'));
+
+        // --- MOTEUR TTS (CONTOURNEMENT DU BUG CHROME 15s VIA LECTURE PHRASE PAR PHRASE) ---
+        function updateTransportUI() {
+            if (state.isPlaying && !state.isPaused) {
+                els.playIcon.classList.add('hidden');
+                els.pauseIcon.classList.remove('hidden');
+                els.playPauseText.textContent = 'Pause';
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+                els.statusText.textContent = 'Lecture';
+            } else if (state.isPaused) {
+                els.playIcon.classList.remove('hidden');
+                els.pauseIcon.classList.add('hidden');
+                els.playPauseText.textContent = 'Reprendre';
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                els.statusText.textContent = 'En pause';
+            } else {
+                els.playIcon.classList.remove('hidden');
+                els.pauseIcon.classList.add('hidden');
+                els.playPauseText.textContent = 'Lecture';
+                els.statusDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+                els.statusText.textContent = 'Prêt';
+            }
+        }
+
+        function speakCurrentSentence() {
+            if (state.sentences.length === 0) {
+                refreshDocumentState();
+                if (state.sentences.length === 0) {
+                    showToast('Veuillez saisir ou importer un texte anglais à lire.', 'warning');
+                    return;
+                }
+            }
+
+            if (state.viewMode === 'edit') {
+                setViewMode('read');
+            }
+
+            // Nettoyage propre avant chaque phrase (évite le blocage des 15s sous Chrome/Windows)
+            synth.cancel();
+
+            if (state.currentIndex >= state.sentences.length) {
+                stopReading();
+                showToast('Lecture du document terminée !', 'success');
+                return;
+            }
+
+            const item = state.sentences[state.currentIndex];
+            const utterance = new SpeechSynthesisUtterance(item.text);
+
+            const selectedVoice = state.voices.find(v => v.voiceURI === state.selectedVoiceURI);
+            if (selectedVoice) {
+                utterance.voice = selectedVoice;
+                utterance.lang = selectedVoice.lang;
+            } else {
+                utterance.lang = 'en-US';
+            }
+
+            utterance.rate = state.rate;
+            utterance.pitch = state.pitch;
+
+            utterance.onstart = () => {
+                state.isPlaying = true;
+                state.isPaused = false;
+                updateTransportUI();
+                highlightCurrentSentence();
+            };
+
+            utterance.onend = () => {
+                if (state.isPlaying && !state.isPaused) {
+                    state.currentIndex++;
+                    if (state.currentIndex < state.sentences.length) {
+                        speakCurrentSentence();
+                    } else {
+                        stopReading();
+                        els.globalProgressBar.style.width = '100%';
+                        els.percentText.textContent = '100%';
+                        showToast('Lecture terminée !', 'success');
+                    }
+                }
+            };
+
+            utterance.onerror = (err) => {
+                if (err.error === 'interrupted' || err.error === 'canceled') return;
+                console.error('TTS Error:', err);
+                showToast(`Erreur vocale : ${err.error}`, 'error');
+                stopReading();
+            };
+
+            activeUtterance = utterance;
+            state.isPlaying = true;
+            state.isPaused = false;
+            updateTransportUI();
+            highlightCurrentSentence();
+            synth.speak(utterance);
+        }
+
+        function togglePlayPause() {
+            if (state.isPlaying && !state.isPaused) {
+                synth.pause();
+                state.isPaused = true;
+                updateTransportUI();
+            } else if (state.isPaused) {
+                synth.resume();
+                state.isPaused = false;
+                updateTransportUI();
+            } else {
+                speakCurrentSentence();
+            }
+        }
+
+        function stopReading() {
+            state.isPlaying = false;
+            state.isPaused = false;
+            synth.cancel();
+            state.currentIndex = 0;
+            updateTransportUI();
+            highlightCurrentSentence();
+        }
+
+        els.playPauseBtn.addEventListener('click', togglePlayPause);
+        els.stopBtn.addEventListener('click', stopReading);
+
+        els.prevBtn.addEventListener('click', () => {
+            if (!state.sentences.length) return;
+            state.currentIndex = Math.max(0, state.currentIndex - 1);
+            speakCurrentSentence();
+        });
+
+        els.nextBtn.addEventListener('click', () => {
+            if (!state.sentences.length) return;
+            if (state.currentIndex < state.sentences.length - 1) {
+                state.currentIndex++;
+                speakCurrentSentence();
+            } else {
+                showToast('Dernière phrase atteinte.', 'info');
+            }
+        });
+
+        // --- CONTRÔLES VITESSE & PITCH (APPLIQUÉS DÈS LA PHRASE SUIVANTE) ---
+        els.rateSlider.addEventListener('input', (e) => {
+            state.rate = parseFloat(e.target.value);
+            els.rateValue.textContent = `${state.rate.toFixed(1)}x`;
+            updateProgressAndTime();
+        });
+
+        els.resetRateBtn.addEventListener('click', () => {
+            state.rate = 1.0;
+            els.rateSlider.value = 1.0;
+            els.rateValue.textContent = '1.0x';
+            updateProgressAndTime();
+        });
+
+        els.pitchSlider.addEventListener('input', (e) => {
+            state.pitch = parseFloat(e.target.value);
+            els.pitchValue.textContent = state.pitch.toFixed(2).replace(/\.00$/, '.0');
+        });
+
+        els.resetPitchBtn.addEventListener('click', () => {
+            state.pitch = 1.0;
+            els.pitchSlider.value = 1.0;
+            els.pitchValue.textContent = '1.0';
+        });
+
+        // --- IMPORTATION GOOGLE DOCS (REGEX /\/d\/([a-zA-Z0-9-_]+)/) ---
+        function extractGoogleDocId(input) {
+            const match = input.match(/\/d\/([a-zA-Z0-9-_]+)/);
+            if (match && match[1]) return match[1];
+
+            // Support également si l'utilisateur colle directement l'ID pur
+            const rawId = input.trim().match(/^([a-zA-Z0-9-_]{25,})$/);
+            return rawId ? rawId[1] : null;
+        }
+
+        els.gdocsUrlInput.addEventListener('input', () => {
+            const val = els.gdocsUrlInput.value.trim();
+            els.clearUrlBtn.classList.toggle('hidden', !val);
+
+            const id = extractGoogleDocId(val);
+            if (id) {
+                els.docIdBadge.textContent = `ID : ${id.slice(0, 14)}…`;
+                els.docIdBadge.classList.remove('hidden');
+                state.exportUrl = `https://docs.google.com/document/d/${id}/export?format=txt`;
+                els.openRawExportLink.href = state.exportUrl;
+            } else {
+                els.docIdBadge.classList.add('hidden');
+                state.exportUrl = '';
+            }
+        });
+
+        els.clearUrlBtn.addEventListener('click', () => {
+            els.gdocsUrlInput.value = '';
+            els.clearUrlBtn.classList.add('hidden');
+            els.docIdBadge.classList.add('hidden');
+            els.corsHelpBanner.classList.add('hidden');
+            state.exportUrl = '';
+        });
+
+        els.closeCorsBannerBtn.addEventListener('click', () => {
+            els.corsHelpBanner.classList.add('hidden');
+        });
+
+        async function importFromGoogleDocs() {
+            const url = els.gdocsUrlInput.value.trim();
+            if (!url) {
+                showToast('Collez d’abord le lien de votre Google Docs.', 'warning');
+                els.gdocsUrlInput.focus();
+                return;
+            }
+
+            const docId = extractGoogleDocId(url);
+            if (!docId) {
+                showToast('Lien invalide : impossible de détecter l’identifiant du document (/d/ID).', 'error');
+                return;
+            }
+
+            const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=txt`;
+            state.exportUrl = exportUrl;
+            els.openRawExportLink.href = exportUrl;
+
+            const originalContent = els.fetchDocBtn.innerHTML;
+            els.fetchDocBtn.disabled = true;
+            els.fetchDocBtn.innerHTML = `<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Chargement...</span>`;
+
+            try {
+                const response = await fetch(exportUrl);
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const text = await response.text();
+                // Si Google retourne une page HTML d'authentification
+                if (text.trim().startsWith('<!DOCTYPE html>') || text.includes('accounts.google.com')) {
+                    throw new Error('PRIVATE_DOC');
+                }
+
+                stopReading();
+                els.corsHelpBanner.classList.add('hidden');
+                els.textEditor.value = text.trim();
+                refreshDocumentState();
+                setViewMode('read');
+                showToast('Document Google Docs importé avec succès !', 'success');
+
+            } catch (err) {
+                console.warn('CORS ou document privé:', err);
+                els.corsHelpBanner.classList.remove('hidden');
+                showToast('Accès direct restreint : consultez les options ci-dessus.', 'warning');
+            } finally {
+                els.fetchDocBtn.disabled = false;
+                els.fetchDocBtn.innerHTML = originalContent;
+                lucide.createIcons();
+            }
+        }
+
+        els.fetchDocBtn.addEventListener('click', importFromGoogleDocs);
+        els.gdocsUrlInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') importFromGoogleDocs();
+        });
+
+        // --- IMPORTATION DE FICHIER LOCAL (.txt / .md) ---
+        els.importFileBtn.addEventListener('click', () => {
+            els.localFileInput.click();
+        });
+
+        els.localFileInput.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                stopReading();
+                els.corsHelpBanner.classList.add('hidden');
+                els.textEditor.value = event.target.result;
+                refreshDocumentState();
+                setViewMode('read');
+                showToast(`Fichier « ${file.name} » importé !`, 'success');
+            };
+            reader.onerror = () => {
+                showToast('Erreur lors de la lecture du fichier local.', 'error');
+            };
+            reader.readAsText(file, 'UTF-8');
+            e.target.value = '';
+        });
+
+        // --- PRESSE-PAPIERS & ÉDITION ---
+        async function pasteFromClipboard() {
+            try {
+                if (navigator.clipboard && navigator.clipboard.readText) {
+                    const clip = await navigator.clipboard.readText();
+                    if (clip && clip.trim()) {
+                        stopReading();
+                        els.textEditor.value = clip.trim();
+                        refreshDocumentState();
+                        setViewMode('read');
+                        showToast('Texte collé depuis le presse-papiers !', 'success');
+                        return;
+                    } else {
+                        showToast('Votre presse-papiers est vide.', 'warning');
+                        return;
+                    }
+                }
+            } catch (err) {
+                // Fallback si l'iframe bloque clipboard.readText()
+            }
+            setViewMode('edit');
+            els.textEditor.focus();
+            showToast('Appuyez sur Ctrl + V dans la zone de texte pour coller.', 'info');
+        }
+
+        els.pasteClipboardBtn.addEventListener('click', pasteFromClipboard);
+        els.bannerPasteBtn.addEventListener('click', pasteFromClipboard);
+
+        els.clearTextBtn.addEventListener('click', () => {
+            stopReading();
+            els.textEditor.value = '';
+            refreshDocumentState();
+            setViewMode('edit');
+            showToast('Zone de texte effacée.', 'info');
+        });
+
+        els.textEditor.addEventListener('input', () => {
+            if (state.isPlaying) stopReading();
+            refreshDocumentState();
+        });
+
+        els.loadSampleBtn.addEventListener('click', () => {
+            stopReading();
+            els.textEditor.value = SAMPLE_ENGLISH_TEXT;
+            refreshDocumentState();
+            setViewMode('read');
+            showToast('Exemple anglais chargé ! Appuyez sur Lecture ou Espace.', 'success');
+        });
+
+        // --- MODALE RACCOURCIS & RACCOURCIS CLAVIER GLOBAUX ---
+        els.shortcutsHelpBtn.addEventListener('click', () => {
+            els.shortcutsModal.classList.remove('hidden');
+        });
+        els.closeShortcutsModalBtn.addEventListener('click', () => {
+            els.shortcutsModal.classList.add('hidden');
+        });
+        els.shortcutsModal.addEventListener('click', (e) => {
+            if (e.target === els.shortcutsModal) els.shortcutsModal.classList.add('hidden');
+        });
+
+        document.addEventListener('keydown', (e) => {
+            const activeTag = document.activeElement ? document.activeElement.tagName.toLowerCase() : '';
+            const isInputFocused = activeTag === 'input' || activeTag === 'textarea' || activeTag === 'select';
+
+            if (e.key === 'Escape' && !els.shortcutsModal.classList.contains('hidden')) {
+                els.shortcutsModal.classList.add('hidden');
+                return;
+            }
+
+            if (isInputFocused) return;
+
+            if (e.code === 'Space') {
+                e.preventDefault();
+                togglePlayPause();
+            } else if (e.code === 'ArrowLeft') {
+                e.preventDefault();
+                els.prevBtn.click();
+            } else if (e.code === 'ArrowRight') {
+                e.preventDefault();
+                els.nextBtn.click();
+            }
+        });
+
+        // --- INITIALISATION ---
+        window.addEventListener('DOMContentLoaded', () => {
+            initTheme();
+            els.textEditor.value = SAMPLE_ENGLISH_TEXT;
+            refreshDocumentState();
+        });
+
+        window.addEventListener('beforeunload', () => {
+            if (synth) synth.cancel();
+        });
+    </script>
+</body>
+</html>
