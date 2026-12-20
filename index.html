@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Google Docs Voice Reader (English TTS)</title>
+    <title>Markdown Voice Reader (English TTS)</title>
     <!-- Chargement de Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Police Inter pour un rendu Fluent Design Windows 11 -->
@@ -80,7 +80,7 @@
 
         /* Surlignage dynamique de la phrase en cours de lecture */
         .sentence-block {
-            transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.15s ease;
+            transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
             border-left: 3px solid transparent;
         }
         .sentence-active {
@@ -93,47 +93,51 @@
             border-left-color: #38bdf8;
             color: #f8fafc;
         }
+
+        /* Effet visuel glisser-déposer */
+        .drop-active {
+            outline: 2px dashed #0067c0;
+            outline-offset: -4px;
+            background-color: rgba(0, 103, 192, 0.05);
+        }
     </style>
 </head>
 <body class="bg-[#f3f3f3] dark:bg-fluent-darkBg text-slate-800 dark:text-slate-100 min-h-screen flex flex-col pb-32 sm:pb-28 transition-colors duration-200 selection:bg-blue-600 selection:text-white">
 
     <!-- En-tête Fluent Design (Windows 11) -->
     <header class="sticky top-0 z-30 bg-white/80 dark:bg-fluent-darkCard/85 backdrop-blur-xl border-b border-slate-200/80 dark:border-fluent-darkBorder">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
             <!-- Logo et Titre -->
             <div class="flex items-center gap-3">
                 <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#0067c0] to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-600/20 shrink-0">
-                    <i data-lucide="headphones" class="w-5 h-5"></i>
+                    <i data-lucide="book-audio" class="w-5 h-5"></i>
                 </div>
                 <div>
                     <div class="flex items-center gap-2">
                         <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white">
-                            Google Docs Voice Reader
+                            Markdown Voice Reader
                         </h1>
                         <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-100 text-[#0067c0] dark:bg-blue-950 dark:text-sky-300 border border-blue-200/60 dark:border-blue-800/60">
-                            English TTS
+                            .md • EN
                         </span>
                     </div>
                     <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
-                        Lecteur vocal haute qualité pour documents anglais • Optimisé Windows 11
+                        Lecteur vocal exclusivement dédié aux fichiers Markdown (.md) • Windows 11
                     </p>
                 </div>
             </div>
 
             <!-- Actions rapides d'en-tête -->
             <div class="flex items-center gap-2">
-                <!-- Bouton charger texte d'exemple anglais -->
                 <button id="loadSampleBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200/80 dark:border-neutral-700 transition cursor-pointer">
                     <i data-lucide="sparkles" class="w-4 h-4 text-[#0067c0] dark:text-sky-400"></i>
-                    <span>Exemple EN</span>
+                    <span class="hidden sm:inline">Exemple .md</span>
                 </button>
 
-                <!-- Bouton raccourcis clavier -->
                 <button id="shortcutsHelpBtn" type="button" title="Raccourcis clavier" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-neutral-700 transition cursor-pointer">
                     <i data-lucide="keyboard" class="w-4 h-4"></i>
                 </button>
 
-                <!-- Bouton Thème Clair / Sombre -->
                 <button id="themeToggle" type="button" title="Basculer thème clair / sombre" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-600 dark:text-slate-300 border border-slate-200/80 dark:border-neutral-700 transition cursor-pointer">
                     <i data-lucide="moon" class="w-4 h-4 block dark:hidden"></i>
                     <i data-lucide="sun" class="w-4 h-4 hidden dark:block text-amber-400"></i>
@@ -142,233 +146,255 @@
         </div>
     </header>
 
-    <!-- Conteneur de notifications Toast (remplace alert()) -->
+    <!-- Conteneur de notifications Toast -->
     <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
 
     <!-- Contenu Principal -->
-    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 flex flex-col gap-5">
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
 
-        <!-- Carte 1 : Importation Google Docs & Fichiers Locaux -->
-        <section class="bg-white dark:bg-fluent-darkCard rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-                <label for="gdocsUrlInput" class="text-sm font-semibold text-slate-800 dark:text-slate-100 flex items-center gap-2">
-                    <i data-lucide="file-text" class="w-4 h-4 text-[#0067c0] dark:text-sky-400"></i>
-                    Source du document anglais (Google Docs ou fichier local)
-                </label>
-                <span id="docIdBadge" class="hidden text-xs font-mono px-2.5 py-0.5 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#0067c0] dark:text-sky-300 border border-blue-200/70 dark:border-blue-800">
-                    ID : ...
-                </span>
-            </div>
-
-            <!-- Champ URL Google Docs + Boutons -->
-            <div class="flex flex-col md:flex-row gap-2.5">
-                <div class="relative flex-1">
-                    <input
-                        type="url"
-                        id="gdocsUrlInput"
-                        placeholder="Collez le lien Google Docs ici (ex: https://docs.google.com/document/d/1BxiMVs0XRA5nFMdKvBdBZjgmUUqptlbs74OgvE2upms/edit)"
-                        class="w-full rounded-xl bg-slate-50 dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 pl-3.5 pr-9 py-2.5 text-sm text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0067c0] dark:focus:ring-sky-500 focus:border-transparent transition"
-                    >
-                    <button id="clearUrlBtn" type="button" title="Effacer le lien" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 p-1 cursor-pointer">
-                        <i data-lucide="x" class="w-4 h-4"></i>
-                    </button>
-                </div>
-
-                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
-                    <button id="fetchDocBtn" type="button" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0067c0] hover:bg-[#005a9e] active:scale-[0.99] text-white font-medium text-sm shadow-xs transition whitespace-nowrap cursor-pointer">
-                        <i data-lucide="download-cloud" class="w-4 h-4"></i>
-                        <span>Importer Docs</span>
-                    </button>
-
-                    <!-- Import fichier local .txt / .md -->
-                    <input type="file" id="localFileInput" accept=".txt,.md,text/plain,text/markdown" class="hidden">
-                    <button id="importFileBtn" type="button" title="Importer un fichier .txt ou .md depuis votre PC" class="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 font-medium text-sm border border-slate-200 dark:border-neutral-700 transition whitespace-nowrap cursor-pointer">
-                        <i data-lucide="folder-open" class="w-4 h-4 text-slate-500 dark:text-slate-400"></i>
-                        <span>Fichier .txt/.md</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Encart pédagogique en cas de blocage CORS / Document privé -->
-            <div id="corsHelpBanner" class="hidden rounded-xl p-4 bg-amber-50/90 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-100 text-xs sm:text-sm space-y-2.5">
-                <div class="flex items-start justify-between gap-3">
-                    <div class="flex items-start gap-2.5">
-                        <i data-lucide="shield-alert" class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
-                        <div class="space-y-1">
-                            <p class="font-semibold">Accès direct bloqué par Google (Document privé ou sécurité navigateur CORS)</p>
-                            <p class="text-xs text-amber-800 dark:text-amber-200/90 leading-relaxed">
-                                Google empêche le téléchargement automatique si le document n'est pas partagé publiquement (<em>« Tous les utilisateurs disposant du lien »</em>). Vous pouvez ouvrir l'export brut dans un nouvel onglet (où votre session Google est active) ou copier-coller le texte directement :
-                            </p>
-                        </div>
-                    </div>
-                    <button id="closeCorsBannerBtn" type="button" class="text-amber-700 dark:text-amber-300 hover:opacity-75 p-1 cursor-pointer">
-                        <i data-lucide="x" class="w-4 h-4"></i>
-                    </button>
-                </div>
-                <div class="flex flex-wrap items-center gap-2 pl-7">
-                    <a id="openRawExportLink" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition">
-                        <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                        Ouvrir l'export brut (.txt) dans un nouvel onglet
-                    </a>
-                    <button id="bannerPasteBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-800 text-slate-800 dark:text-slate-100 border border-amber-300 dark:border-neutral-600 hover:bg-slate-50 dark:hover:bg-neutral-700 transition cursor-pointer">
-                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
-                        Coller depuis le presse-papiers
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <!-- Carte 2 : Paramètres Vocaux Anglais (Voix US/UK, Vitesse, Tonalité) -->
-        <section class="bg-white dark:bg-fluent-darkCard rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                
-                <!-- Sélecteur de Voix Anglaise -->
-                <div class="md:col-span-6 space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label for="voiceSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
-                            <i data-lucide="mic" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
-                            Voix anglaise (Windows / Navigateur)
-                            <span id="accentBadge" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-[#0067c0] dark:bg-blue-950 dark:text-sky-300">
-                                EN
-                            </span>
-                        </label>
-                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none">
-                            <input type="checkbox" id="englishOnlyToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
-                            <span>Anglais uniquement</span>
-                        </label>
-                    </div>
-                    <div class="relative">
-                        <select id="voiceSelect" class="w-full appearance-none rounded-xl bg-slate-50 dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 pl-3.5 pr-9 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0067c0] dark:focus:ring-sky-500 transition cursor-pointer">
-                            <option value="">Chargement des voix anglaises...</option>
-                        </select>
-                        <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"></i>
-                    </div>
-                </div>
-
-                <!-- Réglage Vitesse (0.5x à 2.0x) -->
-                <div class="md:col-span-3 space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label for="rateSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Vitesse
-                        </label>
-                        <div class="flex items-center gap-1.5">
-                            <span id="rateValue" class="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#0067c0] dark:text-sky-300">1.0x</span>
-                            <button id="resetRateBtn" type="button" title="Réinitialiser à 1.0x" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline cursor-pointer">1x</button>
-                        </div>
-                    </div>
-                    <input type="range" id="rateSlider" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full bg-slate-200 dark:bg-neutral-700 rounded-lg">
-                    <div class="flex justify-between text-[10px] text-slate-400">
-                        <span>0.5x</span>
-                        <span>1.0x</span>
-                        <span>2.0x</span>
-                    </div>
-                </div>
-
-                <!-- Réglage Tonalité / Pitch (0.7 à 1.3) -->
-                <div class="md:col-span-3 space-y-1.5">
-                    <div class="flex items-center justify-between">
-                        <label for="pitchSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                            Tonalité (Pitch)
-                        </label>
-                        <div class="flex items-center gap-1.5">
-                            <span id="pitchValue" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300">1.0</span>
-                            <button id="resetPitchBtn" type="button" title="Réinitialiser à 1.0" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline cursor-pointer">1.0</button>
-                        </div>
-                    </div>
-                    <input type="range" id="pitchSlider" min="0.7" max="1.3" step="0.05" value="1.0" class="w-full bg-slate-200 dark:bg-neutral-700 rounded-lg">
-                    <div class="flex justify-between text-[10px] text-slate-400">
-                        <span>0.7 (Grave)</span>
-                        <span>1.0</span>
-                        <span>1.3 (Aigu)</span>
-                    </div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- Carte 3 : Zone d'Édition / Collage et Mode Lecture Suivie -->
-        <section class="bg-white dark:bg-fluent-darkCard rounded-2xl shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder flex-1 flex flex-col overflow-hidden">
-            
-            <!-- Barre d'onglets et outils du document -->
-            <div class="px-4 sm:px-5 py-3 bg-slate-50/80 dark:bg-neutral-900/60 border-b border-slate-200/80 dark:border-fluent-darkBorder flex flex-wrap items-center justify-between gap-3">
-                <!-- Bascule Mode Édition / Mode Lecture suivie -->
-                <div class="inline-flex rounded-xl bg-slate-200/70 dark:bg-neutral-800 p-1">
-                    <button id="tabEditMode" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer">
-                        <i data-lucide="edit-3" class="w-3.5 h-3.5"></i>
-                        <span>Édition / Collage</span>
-                    </button>
-                    <button id="tabReadMode" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
-                        <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
-                        <span>Lecture suivie</span>
-                    </button>
-                </div>
-
-                <!-- Boutons Presse-papiers & Effacer -->
-                <div class="flex items-center gap-2">
-                    <button id="pasteClipboardBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-neutral-800 hover:bg-slate-100 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-700 transition cursor-pointer">
-                        <i data-lucide="clipboard-paste" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
-                        <span>Coller</span>
-                    </button>
-                    <button id="clearTextBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-neutral-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-neutral-700 transition cursor-pointer">
-                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        <span>Effacer</span>
-                    </button>
-                </div>
-            </div>
-
-            <!-- Contenu : Éditeur ou Vue Interactive -->
-            <div class="flex-1 flex flex-col min-h-[360px]">
-                <!-- Mode Édition -->
-                <textarea
-                    id="textEditor"
-                    lang="en"
-                    placeholder="Paste your English Google Docs content here (Ctrl+V), import a .txt/.md file, or load the sample text..."
-                    class="w-full flex-1 min-h-[360px] p-5 sm:p-6 bg-transparent text-slate-800 dark:text-slate-100 text-base sm:text-[17px] leading-relaxed resize-y focus:outline-none placeholder-slate-400"
-                ></textarea>
-
-                <!-- Mode Lecture Suivie (Surlignage en temps réel) -->
-                <div
-                    id="readingView"
-                    lang="en"
-                    class="hidden w-full flex-1 min-h-[360px] max-h-[540px] overflow-y-auto p-5 sm:p-6 space-y-2.5 text-base sm:text-[17px] leading-relaxed"
-                >
-                    <!-- Phrases générées dynamiquement -->
-                </div>
-            </div>
-
-            <!-- Pied de document : Compteur de mots & Temps restant estimé -->
-            <div class="px-5 py-2.5 bg-slate-50/90 dark:bg-neutral-900/70 border-t border-slate-200/80 dark:border-fluent-darkBorder flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
-                <div class="flex items-center gap-4">
-                    <span id="wordCountLabel" class="font-medium text-slate-700 dark:text-slate-300">0 mot</span>
-                    <span id="sentenceCountLabel">0 phrase</span>
-                </div>
-                <div class="flex items-center gap-4">
-                    <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
-                        <input type="checkbox" id="autoScrollToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
-                        <span>Défilement auto</span>
-                    </label>
-                    <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
-                        <i data-lucide="clock" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
-                        <span>Temps restant : <strong id="remainingTimeLabel">0 min</strong></span>
+        <!-- Colonne gauche : Explorateur de Dossier Markdown (.md uniquement) -->
+        <aside class="lg:col-span-4 xl:col-span-3 bg-white dark:bg-fluent-darkCard rounded-2xl shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder flex flex-col overflow-hidden lg:sticky lg:top-[5.25rem] lg:max-h-[calc(100vh-11rem)]">
+            <!-- En-tête du dossier -->
+            <div class="p-4 border-b border-slate-200/80 dark:border-fluent-darkBorder space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="folder-open" class="w-4 h-4 text-[#0067c0] dark:text-sky-400"></i>
+                        Dossier Markdown
+                    </h2>
+                    <span id="fileCountBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300">
+                        0 .md
                     </span>
                 </div>
-            </div>
-        </section>
 
+                <!-- Nom du dossier mémorisé -->
+                <div id="currentFolderDisplay" class="hidden text-xs px-2.5 py-2 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 text-[#0067c0] dark:text-sky-300 border border-blue-200/60 dark:border-blue-800/60 flex items-center gap-2">
+                    <i data-lucide="folder-check" class="w-4 h-4 shrink-0"></i>
+                    <span id="currentFolderName" class="truncate font-medium flex-1"></span>
+                </div>
+
+                <!-- Boutons d'action sur le dossier -->
+                <div class="flex items-center gap-2">
+                    <button id="pickFolderBtn" type="button" class="flex-1 inline-flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-[#0067c0] hover:bg-[#005a9e] active:scale-[0.99] text-white font-medium text-xs shadow-xs transition cursor-pointer">
+                        <i data-lucide="folder-search" class="w-4 h-4"></i>
+                        <span>Choisir un dossier</span>
+                    </button>
+                    <button id="refreshFolderBtn" type="button" title="Actualiser la liste des .md" class="hidden p-2 rounded-xl bg-slate-100 hover:bg-slate-200/80 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-neutral-700 transition cursor-pointer">
+                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                    </button>
+                    <button id="forgetFolderBtn" type="button" title="Oublier ce dossier mémorisé" class="hidden p-2 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-neutral-800 dark:hover:bg-rose-950/40 text-slate-500 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-neutral-700 transition cursor-pointer">
+                        <i data-lucide="folder-x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <!-- Inputs cachés (Fallback dossier + fichier unique .md) -->
+                <input type="file" id="fallbackFolderInput" webkitdirectory directory multiple class="hidden">
+                <input type="file" id="singleMdInput" accept=".md,text/markdown" class="hidden">
+
+                <!-- Bandeau de réautorisation en 1 clic si handle IndexedDB mémorisé -->
+                <div id="reconnectFolderBanner" class="hidden rounded-xl p-3 bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 space-y-2">
+                    <p class="text-xs text-amber-900 dark:text-amber-200 leading-snug">
+                        Dossier mémorisé : <strong id="reconnectFolderName"></strong>. Cliquez pour réautoriser l'accès.
+                    </p>
+                    <button id="reconnectFolderBtn" type="button" class="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-semibold transition cursor-pointer">
+                        <i data-lucide="unlock" class="w-3.5 h-3.5"></i>
+                        Rouvrir ce dossier
+                    </button>
+                </div>
+
+                <!-- Recherche & Option sous-dossiers -->
+                <div class="space-y-2">
+                    <div class="relative">
+                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input
+                            type="text"
+                            id="fileSearchInput"
+                            placeholder="Filtrer les fichiers .md..."
+                            class="w-full rounded-xl bg-slate-50 dark:bg-neutral-900 border border-slate-200 dark:border-neutral-700 pl-8 pr-3 py-1.5 text-xs text-slate-800 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0067c0] dark:focus:ring-sky-500 transition"
+                        >
+                    </div>
+                    <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-400 cursor-pointer select-none">
+                        <input type="checkbox" id="includeSubfoldersToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
+                        <span>Inclure les sous-dossiers</span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Liste scrollable des fichiers .md -->
+            <div id="fileListContainer" class="flex-1 overflow-y-auto p-2.5 space-y-1 min-h-[160px] max-h-[380px] lg:max-h-none">
+                <div class="p-4 text-center text-xs text-slate-400 space-y-2">
+                    <i data-lucide="folder" class="w-8 h-8 mx-auto opacity-40"></i>
+                    <p>Sélectionnez un dossier contenant vos fichiers <strong>.md</strong>. Il sera mémorisé automatiquement.</p>
+                </div>
+            </div>
+
+            <!-- Pied de l'explorateur -->
+            <div class="px-3.5 py-2.5 bg-slate-50/80 dark:bg-neutral-900/60 border-t border-slate-200/80 dark:border-fluent-darkBorder flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
+                <span id="persistenceStatus" class="flex items-center gap-1.5 truncate">
+                    <i data-lucide="database" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                    <span>Mémorisation locale active</span>
+                </span>
+                <button id="openSingleMdBtn" type="button" class="text-[#0067c0] dark:text-sky-400 hover:underline font-medium whitespace-nowrap cursor-pointer">
+                    Ouvrir un .md
+                </button>
+            </div>
+        </aside>
+
+        <!-- Colonne droite : Voix & Lecture du document -->
+        <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-5 min-w-0">
+
+            <!-- Carte 1 : Paramètres Vocaux Anglais -->
+            <section class="bg-white dark:bg-fluent-darkCard rounded-2xl p-4 sm:p-5 shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
+                    <!-- Sélecteur de Voix Anglaise -->
+                    <div class="md:col-span-6 space-y-1.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <label for="voiceSelect" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 flex items-center gap-1.5">
+                                <i data-lucide="mic" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
+                                Voix (Windows / Navigateur)
+                                <span id="accentBadge" class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-100 text-[#0067c0] dark:bg-blue-950 dark:text-sky-300">
+                                    EN
+                                </span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none whitespace-nowrap">
+                                <input type="checkbox" id="englishOnlyToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
+                                <span>Anglais seul</span>
+                            </label>
+                        </div>
+                        <div class="relative">
+                            <select id="voiceSelect" class="w-full appearance-none rounded-xl bg-slate-50 dark:bg-neutral-900 border border-slate-300 dark:border-neutral-700 pl-3.5 pr-9 py-2 text-xs sm:text-sm text-slate-800 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#0067c0] dark:focus:ring-sky-500 transition cursor-pointer">
+                                <option value="">Chargement des voix anglaises...</option>
+                            </select>
+                            <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 pointer-events-none absolute right-3 top-1/2 -translate-y-1/2"></i>
+                        </div>
+                    </div>
+
+                    <!-- Réglage Vitesse (0.5x à 2.0x) -->
+                    <div class="md:col-span-3 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label for="rateSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Vitesse
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <span id="rateValue" class="text-xs font-bold px-2 py-0.5 rounded-md bg-blue-50 dark:bg-blue-950 text-[#0067c0] dark:text-sky-300">1.0x</span>
+                                <button id="resetRateBtn" type="button" title="Réinitialiser à 1.0x" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline cursor-pointer">1x</button>
+                            </div>
+                        </div>
+                        <input type="range" id="rateSlider" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full bg-slate-200 dark:bg-neutral-700 rounded-lg">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>0.5x</span>
+                            <span>1.0x</span>
+                            <span>2.0x</span>
+                        </div>
+                    </div>
+
+                    <!-- Réglage Tonalité / Pitch (0.7 à 1.3) -->
+                    <div class="md:col-span-3 space-y-1.5">
+                        <div class="flex items-center justify-between">
+                            <label for="pitchSlider" class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                                Tonalité
+                            </label>
+                            <div class="flex items-center gap-1.5">
+                                <span id="pitchValue" class="text-xs font-bold px-2 py-0.5 rounded-md bg-slate-100 dark:bg-neutral-800 text-slate-700 dark:text-slate-300">1.0</span>
+                                <button id="resetPitchBtn" type="button" title="Réinitialiser à 1.0" class="text-[11px] text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 underline cursor-pointer">1.0</button>
+                            </div>
+                        </div>
+                        <input type="range" id="pitchSlider" min="0.7" max="1.3" step="0.05" value="1.0" class="w-full bg-slate-200 dark:bg-neutral-700 rounded-lg">
+                        <div class="flex justify-between text-[10px] text-slate-400">
+                            <span>0.7</span>
+                            <span>1.0</span>
+                            <span>1.3</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Carte 2 : Zone Markdown Brut / Lecture Suivie -->
+            <section id="documentCard" class="bg-white dark:bg-fluent-darkCard rounded-2xl shadow-xs border border-slate-200/80 dark:border-fluent-darkBorder flex-1 flex flex-col overflow-hidden transition-colors">
+
+                <!-- Barre d'onglets et outils du document -->
+                <div class="px-4 sm:px-5 py-3 bg-slate-50/80 dark:bg-neutral-900/60 border-b border-slate-200/80 dark:border-fluent-darkBorder flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <!-- Bascule Mode Lecture / Mode Brut -->
+                        <div class="inline-flex rounded-xl bg-slate-200/70 dark:bg-neutral-800 p-1">
+                            <button id="tabReadMode" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer">
+                                <i data-lucide="highlighter" class="w-3.5 h-3.5"></i>
+                                <span>Lecture suivie</span>
+                            </button>
+                            <button id="tabEditMode" type="button" class="flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer">
+                                <i data-lucide="file-code" class="w-3.5 h-3.5"></i>
+                                <span>Markdown brut</span>
+                            </button>
+                        </div>
+
+                        <!-- Nom du fichier actif -->
+                        <span id="activeFileBadge" class="hidden inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-[#0067c0] dark:text-sky-300 border border-blue-200/60 dark:border-blue-800/60 max-w-[260px]">
+                            <i data-lucide="file-text" class="w-3.5 h-3.5 shrink-0"></i>
+                            <span id="activeFileName" class="truncate"></span>
+                        </span>
+                    </div>
+
+                    <!-- Option nettoyage Markdown & Effacer -->
+                    <div class="flex flex-wrap items-center gap-3">
+                        <label class="inline-flex items-center gap-1.5 text-xs text-slate-600 dark:text-slate-300 cursor-pointer select-none" title="Supprime les symboles Markdown (#, **, liens, code) pour une lecture vocale naturelle">
+                            <input type="checkbox" id="cleanMarkdownToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
+                            <span>Nettoyer le Markdown</span>
+                        </label>
+                        <button id="clearTextBtn" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-neutral-800 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 border border-slate-200 dark:border-neutral-700 transition cursor-pointer">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            <span>Effacer</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Contenu : Lecture suivie ou Éditeur Markdown brut -->
+                <div class="flex-1 flex flex-col min-h-[380px]">
+                    <!-- Mode Lecture Suivie -->
+                    <div
+                        id="readingView"
+                        lang="en"
+                        class="w-full flex-1 min-h-[380px] max-h-[580px] overflow-y-auto p-5 sm:p-6 space-y-2.5 text-base sm:text-[17px] leading-relaxed"
+                    ></div>
+
+                    <!-- Mode Markdown brut -->
+                    <textarea
+                        id="textEditor"
+                        lang="en"
+                        placeholder="Select a .md file from your folder, drag & drop a .md file here, or edit Markdown directly..."
+                        class="hidden w-full flex-1 min-h-[380px] p-5 sm:p-6 bg-transparent text-slate-800 dark:text-slate-100 font-mono text-sm leading-relaxed resize-y focus:outline-none placeholder-slate-400"
+                    ></textarea>
+                </div>
+
+                <!-- Pied de document : Compteur de mots & Temps restant estimé -->
+                <div class="px-5 py-2.5 bg-slate-50/90 dark:bg-neutral-900/70 border-t border-slate-200/80 dark:border-fluent-darkBorder flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+                    <div class="flex items-center gap-4">
+                        <span id="wordCountLabel" class="font-medium text-slate-700 dark:text-slate-300">0 mot</span>
+                        <span id="sentenceCountLabel">0 phrase</span>
+                    </div>
+                    <div class="flex items-center gap-4">
+                        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                            <input type="checkbox" id="autoScrollToggle" checked class="rounded text-[#0067c0] focus:ring-[#0067c0]">
+                            <span>Défilement auto</span>
+                        </label>
+                        <span class="flex items-center gap-1.5 text-slate-700 dark:text-slate-300 font-medium">
+                            <i data-lucide="clock" class="w-3.5 h-3.5 text-[#0067c0] dark:text-sky-400"></i>
+                            <span>Temps restant : <strong id="remainingTimeLabel">0 min</strong></span>
+                        </span>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
 
-    <!-- Barre de Contrôle Audio Fixe en Bas (Fluent Design) -->
+    <!-- Barre de Contrôle Audio Fixe en Bas -->
     <footer class="fixed bottom-0 inset-x-0 z-40 bg-white/90 dark:bg-fluent-darkCard/90 backdrop-blur-xl border-t border-slate-200/90 dark:border-fluent-darkBorder shadow-lg">
-        <!-- Barre de progression fine tout en haut du footer -->
         <div class="w-full h-1.5 bg-slate-200 dark:bg-neutral-800 overflow-hidden">
             <div id="globalProgressBar" class="h-full bg-[#0067c0] dark:bg-sky-400 transition-all duration-300" style="width: 0%"></div>
         </div>
 
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-3">
-            
-            <!-- Indicateur d'état et progression textuelle -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-3">
+            <!-- État et progression -->
             <div class="flex items-center gap-3 min-w-[140px]">
-                <span id="statusIndicator" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-neutral-800 text-slate-600 dark:text-slate-300">
                     <span id="statusDot" class="w-2 h-2 rounded-full bg-slate-400"></span>
                     <span id="statusText">Prêt</span>
                 </span>
@@ -377,39 +403,35 @@
                 </span>
             </div>
 
-            <!-- Boutons centraux de contrôle de lecture -->
+            <!-- Boutons centraux -->
             <div class="flex items-center gap-2 sm:gap-3 mx-auto sm:mx-0">
-                <!-- Phrase précédente -->
                 <button id="prevBtn" type="button" title="Phrase précédente (Flèche Gauche)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 transition active:scale-95 cursor-pointer">
                     <i data-lucide="skip-back" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
 
-                <!-- Bouton Principal Lecture / Pause -->
                 <button id="playPauseBtn" type="button" title="Lecture / Pause (Espace)" class="inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-2.5 rounded-xl bg-[#0067c0] hover:bg-[#005a9e] text-white font-semibold text-sm shadow-md shadow-blue-600/20 transition active:scale-95 cursor-pointer min-w-[130px]">
                     <i data-lucide="play" id="playIcon" class="w-4 h-4 sm:w-5 sm:h-5 fill-current"></i>
                     <i data-lucide="pause" id="pauseIcon" class="w-4 h-4 sm:w-5 sm:h-5 fill-current hidden"></i>
                     <span id="playPauseText">Lecture</span>
                 </button>
 
-                <!-- Phrase suivante -->
                 <button id="nextBtn" type="button" title="Phrase suivante (Flèche Droite)" class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-slate-700 dark:text-slate-200 transition active:scale-95 cursor-pointer">
                     <i data-lucide="skip-forward" class="w-4 h-4 sm:w-5 sm:h-5"></i>
                 </button>
 
-                <!-- Bouton Stop -->
                 <button id="stopBtn" type="button" title="Arrêter et revenir au début" class="p-2.5 rounded-xl bg-slate-100 hover:bg-rose-50 dark:bg-neutral-800 dark:hover:bg-rose-950/40 text-slate-600 hover:text-rose-600 dark:text-slate-300 dark:hover:text-rose-400 transition active:scale-95 cursor-pointer">
                     <i data-lucide="square" class="w-4 h-4 sm:w-5 sm:h-5 fill-current"></i>
                 </button>
             </div>
 
-            <!-- Pourcentage de progression à droite -->
+            <!-- Pourcentage -->
             <div class="hidden md:flex items-center justify-end min-w-[100px] text-xs font-semibold text-slate-600 dark:text-slate-300">
                 <span id="percentText">0%</span>
             </div>
         </div>
     </footer>
 
-    <!-- Modale discrète Raccourcis Clavier -->
+    <!-- Modale Raccourcis Clavier -->
     <div id="shortcutsModal" class="hidden fixed inset-0 z-50 bg-black/40 backdrop-blur-xs flex items-center justify-center p-4">
         <div class="bg-white dark:bg-fluent-darkCard rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 dark:border-fluent-darkBorder space-y-4">
             <div class="flex items-center justify-between">
@@ -435,7 +457,7 @@
                     <kbd class="px-2 py-1 text-xs font-semibold bg-slate-100 dark:bg-neutral-800 rounded-md border border-slate-300 dark:border-neutral-700">→ Flèche Droite</kbd>
                 </div>
                 <p class="text-xs text-slate-400 pt-1">
-                    Note : Les raccourcis sont actifs lorsque le curseur n'est pas dans un champ de saisie de texte.
+                    Note : Les raccourcis sont actifs lorsque le curseur n'est pas dans un champ de saisie.
                 </p>
             </div>
         </div>
@@ -443,34 +465,57 @@
 
     <script>
         /**
-         * Google Docs Voice Reader (English TTS)
-         * Optimisé pour Windows 11 (Edge / Chrome / Firefox) et mobile.
+         * Markdown Voice Reader (English TTS)
+         * Lecture exclusive de fichiers .md avec mémorisation du dossier (IndexedDB + File System Access API).
          */
 
-        // Initialisation des icônes Lucide
         lucide.createIcons();
 
-        // --- TEXTE D'EXEMPLE EN ANGLAIS RICHE (INCLUANT ABRÉVIATIONS COURANTES) ---
-        const SAMPLE_ENGLISH_TEXT = `Welcome to Google Docs Voice Reader, a modern text-to-speech companion designed for Windows 11.
+        const SETTINGS_KEY = 'md_voice_reader_settings_v1';
+        const DB_NAME = 'md_voice_reader_db';
+        const DB_STORE = 'config';
+        const DIR_HANDLE_KEY = 'directoryHandle';
 
-Whether you are reviewing an academic paper by Dr. Smith, reading a business proposal from Mr. Johnson, or catching up on international news from the U.S. and the U.K., listening to your documents aloud helps improve focus and catch subtle writing errors.
+        const SAMPLE_MARKDOWN = `---
+title: Welcome Note
+tags: [tts, markdown]
+---
 
-Notice how our smart sentence parser handles common English abbreviations—such as Mrs. Davis, Prof. Williams, e.g., i.e., vs., and etc.—without cutting sentences prematurely!
+# Welcome to Markdown Voice Reader
 
-For the most natural experience on Windows 11, open this app in Microsoft Edge and select one of the neural voices like Microsoft Aria Online, Jenny, Guy, or Sonia. You can also click on any sentence in the "Lecture suivie" tab to jump directly to that part of the document.`;
+This reader is designed exclusively for **Markdown (.md)** files on Windows 11.
 
-        // --- ÉTAT GLOBAL DE L'APPLICATION ---
+## Smart Folder Memory
+
+Click **"Choisir un dossier"** on the left to pick the folder where your \`.md\` notes live. Your browser saves the folder reference automatically so you don't have to pick it again next time!
+
+- Only \`.md\` files are listed (subfolders are optional).
+- YAML frontmatter, **bold markers**, *italics*, and [Markdown links](https://example.com) are cleaned automatically for natural speech.
+- Notice how common abbreviations like Dr. Smith, Mrs. Davis, e.g., i.e., and the U.S. are kept intact.
+
+\`\`\`javascript
+// Code blocks are skipped during reading when "Nettoyer le Markdown" is checked.
+console.log("Hello world!");
+\`\`\`
+
+You can also click any sentence in the **Lecture suivie** tab to jump directly there, or drag and drop a \`.md\` file onto this card.`;
+
+        // --- ÉTAT GLOBAL ---
         const state = {
-            sentences: [],          // Tableau d'objets { id, text, wordCount }
-            currentIndex: 0,        // Index de la phrase courante
-            isPlaying: false,       // Lecture active
-            isPaused: false,        // Lecture en pause
-            voices: [],             // Liste complète des voix système
-            selectedVoiceURI: '',   // URI de la voix sélectionnée
-            rate: 1.0,              // Vitesse (0.5 à 2.0)
-            pitch: 1.0,             // Tonalité (0.7 à 1.3)
-            viewMode: 'edit',       // 'edit' ou 'read'
-            exportUrl: ''           // URL d'export brut Google Docs
+            sentences: [],
+            currentIndex: 0,
+            isPlaying: false,
+            isPaused: false,
+            voices: [],
+            selectedVoiceURI: '',
+            rate: 1.0,
+            pitch: 1.0,
+            viewMode: 'read',
+            directoryHandle: null,      // Handle persistant (Edge/Chrome)
+            folderName: '',
+            mdFiles: [],                // [{ name, path, handle?, file? }]
+            activeFilePath: '',
+            isFallbackMode: false
         };
 
         // --- RÉFÉRENCES DOM ---
@@ -481,17 +526,22 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             shortcutsModal: document.getElementById('shortcutsModal'),
             closeShortcutsModalBtn: document.getElementById('closeShortcutsModalBtn'),
 
-            gdocsUrlInput: document.getElementById('gdocsUrlInput'),
-            clearUrlBtn: document.getElementById('clearUrlBtn'),
-            fetchDocBtn: document.getElementById('fetchDocBtn'),
-            importFileBtn: document.getElementById('importFileBtn'),
-            localFileInput: document.getElementById('localFileInput'),
-            docIdBadge: document.getElementById('docIdBadge'),
-
-            corsHelpBanner: document.getElementById('corsHelpBanner'),
-            closeCorsBannerBtn: document.getElementById('closeCorsBannerBtn'),
-            openRawExportLink: document.getElementById('openRawExportLink'),
-            bannerPasteBtn: document.getElementById('bannerPasteBtn'),
+            pickFolderBtn: document.getElementById('pickFolderBtn'),
+            refreshFolderBtn: document.getElementById('refreshFolderBtn'),
+            forgetFolderBtn: document.getElementById('forgetFolderBtn'),
+            fallbackFolderInput: document.getElementById('fallbackFolderInput'),
+            singleMdInput: document.getElementById('singleMdInput'),
+            openSingleMdBtn: document.getElementById('openSingleMdBtn'),
+            currentFolderDisplay: document.getElementById('currentFolderDisplay'),
+            currentFolderName: document.getElementById('currentFolderName'),
+            reconnectFolderBanner: document.getElementById('reconnectFolderBanner'),
+            reconnectFolderName: document.getElementById('reconnectFolderName'),
+            reconnectFolderBtn: document.getElementById('reconnectFolderBtn'),
+            fileCountBadge: document.getElementById('fileCountBadge'),
+            fileSearchInput: document.getElementById('fileSearchInput'),
+            includeSubfoldersToggle: document.getElementById('includeSubfoldersToggle'),
+            fileListContainer: document.getElementById('fileListContainer'),
+            persistenceStatus: document.getElementById('persistenceStatus'),
 
             voiceSelect: document.getElementById('voiceSelect'),
             accentBadge: document.getElementById('accentBadge'),
@@ -503,9 +553,12 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             pitchValue: document.getElementById('pitchValue'),
             resetPitchBtn: document.getElementById('resetPitchBtn'),
 
-            tabEditMode: document.getElementById('tabEditMode'),
+            documentCard: document.getElementById('documentCard'),
             tabReadMode: document.getElementById('tabReadMode'),
-            pasteClipboardBtn: document.getElementById('pasteClipboardBtn'),
+            tabEditMode: document.getElementById('tabEditMode'),
+            activeFileBadge: document.getElementById('activeFileBadge'),
+            activeFileName: document.getElementById('activeFileName'),
+            cleanMarkdownToggle: document.getElementById('cleanMarkdownToggle'),
             clearTextBtn: document.getElementById('clearTextBtn'),
             textEditor: document.getElementById('textEditor'),
             readingView: document.getElementById('readingView'),
@@ -544,31 +597,574 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             toast.textContent = message;
             els.toastContainer.appendChild(toast);
 
-            requestAnimationFrame(() => {
-                toast.classList.remove('translate-y-2', 'opacity-0');
-            });
-
+            requestAnimationFrame(() => toast.classList.remove('translate-y-2', 'opacity-0'));
             setTimeout(() => {
                 toast.classList.add('opacity-0', 'translate-y-2');
                 setTimeout(() => toast.remove(), 300);
-            }, 3200);
+            }, 3400);
         }
 
-        // --- THÈME CLAIR / SOMBRE ---
-        function initTheme() {
-            const saved = localStorage.getItem('gdocs_en_tts_theme');
-            if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
+        // --- SAUVEGARDE DES PRÉFÉRENCES (type .ini dans localStorage) ---
+        function loadSettings() {
+            try {
+                return JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+            } catch {
+                return {};
             }
         }
+
+        function saveSettings() {
+            const settings = {
+                theme: document.documentElement.classList.contains('dark') ? 'dark' : 'light',
+                voiceURI: state.selectedVoiceURI,
+                rate: state.rate,
+                pitch: state.pitch,
+                englishOnly: els.englishOnlyToggle.checked,
+                cleanMarkdown: els.cleanMarkdownToggle.checked,
+                autoScroll: els.autoScrollToggle.checked,
+                includeSubfolders: els.includeSubfoldersToggle.checked,
+                lastFilePath: state.activeFilePath
+            };
+            try {
+                localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+            } catch {
+                // Ignore quota/storage errors
+            }
+        }
+
+        function applySavedSettings() {
+            const s = loadSettings();
+
+            if (s.theme === 'dark' || (!s.theme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            } else {
+                document.documentElement.classList.remove('dark');
+            }
+
+            if (typeof s.rate === 'number') {
+                state.rate = Math.min(2.0, Math.max(0.5, s.rate));
+                els.rateSlider.value = state.rate;
+                els.rateValue.textContent = `${state.rate.toFixed(1)}x`;
+            }
+
+            if (typeof s.pitch === 'number') {
+                state.pitch = Math.min(1.3, Math.max(0.7, s.pitch));
+                els.pitchSlider.value = state.pitch;
+                els.pitchValue.textContent = state.pitch.toFixed(2).replace(/\.00$/, '.0');
+            }
+
+            if (typeof s.voiceURI === 'string') {
+                state.selectedVoiceURI = s.voiceURI;
+            }
+            if (typeof s.englishOnly === 'boolean') {
+                els.englishOnlyToggle.checked = s.englishOnly;
+            }
+            if (typeof s.cleanMarkdown === 'boolean') {
+                els.cleanMarkdownToggle.checked = s.cleanMarkdown;
+            }
+            if (typeof s.autoScroll === 'boolean') {
+                els.autoScrollToggle.checked = s.autoScroll;
+            }
+            if (typeof s.includeSubfolders === 'boolean') {
+                els.includeSubfoldersToggle.checked = s.includeSubfolders;
+            }
+            if (typeof s.lastFilePath === 'string') {
+                state.activeFilePath = s.lastFilePath;
+            }
+        }
+
         els.themeToggle.addEventListener('click', () => {
-            const isDark = document.documentElement.classList.toggle('dark');
-            localStorage.setItem('gdocs_en_tts_theme', isDark ? 'dark' : 'light');
+            document.documentElement.classList.toggle('dark');
+            saveSettings();
         });
 
-        // --- GESTION DES VOIX ANGLAISES (WINDOWS 11 / EDGE / CHROME) ---
+        // --- INDEXEDDB : PERSISTANCE DU HANDLE DE DOSSIER ---
+        function openConfigDB() {
+            return new Promise((resolve, reject) => {
+                if (!('indexedDB' in window)) {
+                    reject(new Error('IndexedDB non supporté'));
+                    return;
+                }
+                const request = indexedDB.open(DB_NAME, 1);
+                request.onupgradeneeded = () => {
+                    const db = request.result;
+                    if (!db.objectStoreNames.contains(DB_STORE)) {
+                        db.createObjectStore(DB_STORE);
+                    }
+                };
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function saveDirectoryHandle(handle) {
+            try {
+                const db = await openConfigDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(DB_STORE, 'readwrite');
+                    tx.objectStore(DB_STORE).put(handle, DIR_HANDLE_KEY);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch (err) {
+                console.warn('Impossible de mémoriser le dossier:', err);
+            }
+        }
+
+        async function getSavedDirectoryHandle() {
+            try {
+                const db = await openConfigDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(DB_STORE, 'readonly');
+                    const req = tx.objectStore(DB_STORE).get(DIR_HANDLE_KEY);
+                    req.onsuccess = () => resolve(req.result || null);
+                    req.onerror = () => reject(req.error);
+                });
+            } catch {
+                return null;
+            }
+        }
+
+        async function clearSavedDirectoryHandle() {
+            try {
+                const db = await openConfigDB();
+                return new Promise((resolve, reject) => {
+                    const tx = db.transaction(DB_STORE, 'readwrite');
+                    tx.objectStore(DB_STORE).delete(DIR_HANDLE_KEY);
+                    tx.oncomplete = () => resolve();
+                    tx.onerror = () => reject(tx.error);
+                });
+            } catch {
+                // Ignore
+            }
+        }
+
+        // --- GESTION DES FICHIERS .MD UNIQUEMENT ---
+        function isMarkdownFile(fileName) {
+            return /\.md$/i.test(fileName);
+        }
+
+        function updateFolderUI() {
+            const hasFolder = Boolean(state.folderName);
+            els.currentFolderDisplay.classList.toggle('hidden', !hasFolder);
+            els.currentFolderName.textContent = state.folderName;
+            els.refreshFolderBtn.classList.toggle('hidden', !state.directoryHandle);
+            els.forgetFolderBtn.classList.toggle('hidden', !hasFolder);
+        }
+
+        function setPersistenceLabel(text, ok = true) {
+            els.persistenceStatus.innerHTML = `<i data-lucide="${ok ? 'database' : 'alert-circle'}" class="w-3.5 h-3.5 ${ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-amber-500'} shrink-0"></i><span class="truncate">${text}</span>`;
+            lucide.createIcons();
+        }
+
+        async function scanDirectoryHandle(dirHandle, basePath = '', includeSubfolders = true) {
+            const results = [];
+            for await (const entry of dirHandle.values()) {
+                const entryPath = basePath ? `${basePath}/${entry.name}` : entry.name;
+                if (entry.kind === 'file' && isMarkdownFile(entry.name)) {
+                    results.push({
+                        name: entry.name,
+                        path: entryPath,
+                        handle: entry
+                    });
+                } else if (entry.kind === 'directory' && includeSubfolders) {
+                    // Ignore les dossiers système/cachés (ex: .git, .obsidian)
+                    if (entry.name.startsWith('.')) continue;
+                    try {
+                        const subFiles = await scanDirectoryHandle(entry, entryPath, true);
+                        results.push(...subFiles);
+                    } catch (err) {
+                        console.warn('Sous-dossier ignoré:', entryPath, err);
+                    }
+                }
+            }
+            return results;
+        }
+
+        async function refreshDirectoryList({ tryOpenLastFile = false } = {}) {
+            if (!state.directoryHandle) return;
+            try {
+                const includeSub = els.includeSubfoldersToggle.checked;
+                const files = await scanDirectoryHandle(state.directoryHandle, '', includeSub);
+                files.sort((a, b) => a.path.localeCompare(b.path, 'en', { sensitivity: 'base' }));
+
+                state.mdFiles = files;
+                state.folderName = state.directoryHandle.name;
+                state.isFallbackMode = false;
+                els.reconnectFolderBanner.classList.add('hidden');
+
+                updateFolderUI();
+                renderFileList();
+                setPersistenceLabel('Dossier mémorisé', true);
+
+                if (tryOpenLastFile && state.activeFilePath) {
+                    const last = state.mdFiles.find(f => f.path === state.activeFilePath);
+                    if (last) {
+                        await openMdEntry(last, { silent: true });
+                    }
+                }
+            } catch (err) {
+                console.error('Erreur lecture dossier:', err);
+                showToast('Impossible de lire ce dossier. Réessayez de le sélectionner.', 'error');
+            }
+        }
+
+        async function pickDirectory() {
+            // Mode principal : File System Access API (persistant dans IndexedDB)
+            if (typeof window.showDirectoryPicker === 'function') {
+                try {
+                    const handle = await window.showDirectoryPicker({ mode: 'read' });
+                    state.directoryHandle = handle;
+                    await saveDirectoryHandle(handle);
+                    await refreshDirectoryList();
+                    showToast(`Dossier « ${handle.name} » mémorisé (${state.mdFiles.length} .md).`, 'success');
+                    return;
+                } catch (err) {
+                    if (err && err.name === 'AbortError') return;
+                    console.warn('showDirectoryPicker indisponible ici, bascule en mode secours:', err);
+                    setPersistenceLabel('Mode session (non persistant)', false);
+                }
+            } else {
+                setPersistenceLabel('Mode session (non persistant)', false);
+            }
+
+            // Fallback : <input type="file" webkitdirectory>
+            els.fallbackFolderInput.click();
+        }
+
+        // Gestion du fallback dossier (<input webkitdirectory>)
+        els.fallbackFolderInput.addEventListener('change', (e) => {
+            const allFiles = Array.from(e.target.files || []);
+            e.target.value = '';
+            if (!allFiles.length) return;
+
+            const includeSub = els.includeSubfoldersToggle.checked;
+            const firstRel = allFiles[0].webkitRelativePath || '';
+            const rootName = firstRel.includes('/') ? firstRel.split('/')[0] : 'Dossier sélectionné';
+
+            const filtered = allFiles
+                .filter(f => isMarkdownFile(f.name))
+                .filter(f => {
+                    const parts = (f.webkitRelativePath || f.name).split('/');
+                    if (parts.some((part, idx) => idx > 0 && idx < parts.length - 1 && part.startsWith('.'))) return false;
+                    return includeSub ? true : parts.length <= 2;
+                })
+                .map(f => {
+                    const rel = f.webkitRelativePath || f.name;
+                    const shortPath = rel.startsWith(rootName + '/') ? rel.slice(rootName.length + 1) : rel;
+                    return {
+                        name: f.name,
+                        path: shortPath,
+                        file: f
+                    };
+                })
+                .sort((a, b) => a.path.localeCompare(b.path, 'en', { sensitivity: 'base' }));
+
+            state.directoryHandle = null;
+            state.folderName = rootName;
+            state.mdFiles = filtered;
+            state.isFallbackMode = true;
+            els.reconnectFolderBanner.classList.add('hidden');
+
+            updateFolderUI();
+            renderFileList();
+            showToast(`${filtered.length} fichier(s) .md trouvé(s) dans « ${rootName} ».`, 'success');
+        });
+
+        async function restoreRememberedFolder() {
+            if (typeof window.showDirectoryPicker !== 'function') {
+                setPersistenceLabel('Navigateur sans mémorisation dossier', false);
+                return;
+            }
+
+            const savedHandle = await getSavedDirectoryHandle();
+            if (!savedHandle) return;
+
+            state.directoryHandle = savedHandle;
+            state.folderName = savedHandle.name;
+
+            try {
+                const perm = await savedHandle.queryPermission({ mode: 'read' });
+                if (perm === 'granted') {
+                    await refreshDirectoryList({ tryOpenLastFile: true });
+                } else {
+                    // Demande de clic utilisateur pour réactiver la permission
+                    els.reconnectFolderName.textContent = savedHandle.name;
+                    els.reconnectFolderBanner.classList.remove('hidden');
+                    updateFolderUI();
+                    setPersistenceLabel('En attente de réautorisation', false);
+                }
+            } catch (err) {
+                console.warn('Vérification permission échouée:', err);
+                els.reconnectFolderName.textContent = savedHandle.name;
+                els.reconnectFolderBanner.classList.remove('hidden');
+                updateFolderUI();
+            }
+        }
+
+        els.reconnectFolderBtn.addEventListener('click', async () => {
+            if (!state.directoryHandle) return;
+            try {
+                const perm = await state.directoryHandle.requestPermission({ mode: 'read' });
+                if (perm === 'granted') {
+                    await refreshDirectoryList({ tryOpenLastFile: true });
+                    showToast(`Dossier « ${state.directoryHandle.name} » rouvert !`, 'success');
+                } else {
+                    showToast('Permission refusée pour ce dossier.', 'warning');
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Impossible de réautoriser ce dossier. Choisissez-le à nouveau.', 'error');
+            }
+        });
+
+        els.forgetFolderBtn.addEventListener('click', async () => {
+            await clearSavedDirectoryHandle();
+            state.directoryHandle = null;
+            state.folderName = '';
+            state.mdFiles = [];
+            state.activeFilePath = '';
+            saveSettings();
+
+            els.reconnectFolderBanner.classList.add('hidden');
+            updateFolderUI();
+            renderFileList();
+            showToast('Dossier mémorisé oublié.', 'info');
+        });
+
+        els.pickFolderBtn.addEventListener('click', pickDirectory);
+        els.refreshFolderBtn.addEventListener('click', async () => {
+            await refreshDirectoryList();
+            showToast('Liste des fichiers .md actualisée.', 'info');
+        });
+
+        els.includeSubfoldersToggle.addEventListener('change', () => {
+            saveSettings();
+            if (state.directoryHandle) {
+                refreshDirectoryList();
+            }
+        });
+
+        els.fileSearchInput.addEventListener('input', renderFileList);
+
+        function renderFileList() {
+            const query = els.fileSearchInput.value.trim().toLowerCase();
+            const filtered = query
+                ? state.mdFiles.filter(f => f.path.toLowerCase().includes(query))
+                : state.mdFiles;
+
+            els.fileCountBadge.textContent = `${state.mdFiles.length} .md`;
+            els.fileListContainer.innerHTML = '';
+
+            if (state.mdFiles.length === 0) {
+                els.fileListContainer.innerHTML = state.folderName
+                    ? `<div class="p-4 text-center text-xs text-slate-400 space-y-2">
+                           <i data-lucide="file-x" class="w-7 h-7 mx-auto opacity-40"></i>
+                           <p>Aucun fichier <strong>.md</strong> trouvé dans ce dossier.</p>
+                       </div>`
+                    : `<div class="p-4 text-center text-xs text-slate-400 space-y-2">
+                           <i data-lucide="folder" class="w-8 h-8 mx-auto opacity-40"></i>
+                           <p>Sélectionnez un dossier contenant vos fichiers <strong>.md</strong>. Il sera mémorisé automatiquement.</p>
+                       </div>`;
+                lucide.createIcons();
+                return;
+            }
+
+            if (filtered.length === 0) {
+                els.fileListContainer.innerHTML = `<p class="p-4 text-center text-xs text-slate-400">Aucun fichier ne correspond à « ${query} ».</p>`;
+                return;
+            }
+
+            filtered.forEach(entry => {
+                const isActive = entry.path === state.activeFilePath;
+                const folderPart = entry.path.includes('/')
+                    ? entry.path.slice(0, entry.path.lastIndexOf('/'))
+                    : '';
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = isActive
+                    ? 'w-full text-left px-3 py-2 rounded-xl flex items-start gap-2.5 bg-blue-50 dark:bg-blue-950/50 text-[#0067c0] dark:text-sky-300 border border-blue-200/80 dark:border-blue-800/70 transition cursor-pointer'
+                    : 'w-full text-left px-3 py-2 rounded-xl flex items-start gap-2.5 hover:bg-slate-100 dark:hover:bg-neutral-800/80 text-slate-700 dark:text-slate-200 border border-transparent transition cursor-pointer';
+
+                const icon = document.createElement('i');
+                icon.setAttribute('data-lucide', isActive ? 'file-check' : 'file-text');
+                icon.className = `w-4 h-4 shrink-0 mt-0.5 ${isActive ? 'text-[#0067c0] dark:text-sky-400' : 'text-slate-400'}`;
+
+                const textWrap = document.createElement('div');
+                textWrap.className = 'min-w-0 flex-1';
+
+                const titleEl = document.createElement('div');
+                titleEl.className = 'text-xs font-semibold truncate';
+                titleEl.textContent = entry.name.replace(/\.md$/i, '');
+                textWrap.appendChild(titleEl);
+
+                if (folderPart) {
+                    const subEl = document.createElement('div');
+                    subEl.className = 'text-[10px] text-slate-400 dark:text-slate-500 truncate';
+                    subEl.textContent = folderPart;
+                    textWrap.appendChild(subEl);
+                }
+
+                btn.appendChild(icon);
+                btn.appendChild(textWrap);
+                btn.addEventListener('click', () => openMdEntry(entry));
+                els.fileListContainer.appendChild(btn);
+            });
+
+            lucide.createIcons();
+        }
+
+        function setActiveFileBadge(label) {
+            if (label) {
+                els.activeFileName.textContent = label;
+                els.activeFileBadge.classList.remove('hidden');
+            } else {
+                els.activeFileBadge.classList.add('hidden');
+            }
+        }
+
+        async function openMdEntry(entry, { silent = false } = {}) {
+            try {
+                const file = entry.file ? entry.file : await entry.handle.getFile();
+                if (!isMarkdownFile(file.name)) {
+                    showToast('Seuls les fichiers Markdown (.md) sont autorisés.', 'warning');
+                    return;
+                }
+                const text = await file.text();
+
+                stopReading();
+                state.activeFilePath = entry.path;
+                saveSettings();
+
+                els.textEditor.value = text;
+                setActiveFileBadge(entry.path);
+                renderFileList();
+                refreshDocumentState();
+                setViewMode('read');
+
+                if (!silent) {
+                    showToast(`« ${entry.name} » chargé.`, 'success');
+                }
+            } catch (err) {
+                console.error('Erreur ouverture fichier:', err);
+                showToast(`Impossible de lire « ${entry.name} ».`, 'error');
+            }
+        }
+
+        // Ouverture d'un fichier .md unique
+        els.openSingleMdBtn.addEventListener('click', () => els.singleMdInput.click());
+        els.singleMdInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            e.target.value = '';
+            if (!file) return;
+            if (!isMarkdownFile(file.name)) {
+                showToast('Seuls les fichiers Markdown (.md) sont autorisés.', 'warning');
+                return;
+            }
+            const text = await file.text();
+            stopReading();
+            state.activeFilePath = '';
+            els.textEditor.value = text;
+            setActiveFileBadge(file.name);
+            renderFileList();
+            refreshDocumentState();
+            setViewMode('read');
+            showToast(`Fichier « ${file.name} » ouvert.`, 'success');
+        });
+
+        // Glisser-déposer d'un fichier .md sur la carte document
+        ['dragenter', 'dragover'].forEach(evtName => {
+            els.documentCard.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                els.documentCard.classList.add('drop-active');
+            });
+        });
+        ['dragleave', 'drop'].forEach(evtName => {
+            els.documentCard.addEventListener(evtName, (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                els.documentCard.classList.remove('drop-active');
+            });
+        });
+        els.documentCard.addEventListener('drop', async (e) => {
+            const file = e.dataTransfer?.files?.[0];
+            if (!file) return;
+            if (!isMarkdownFile(file.name)) {
+                showToast('Seuls les fichiers Markdown (.md) sont acceptés.', 'warning');
+                return;
+            }
+            const text = await file.text();
+            stopReading();
+            state.activeFilePath = '';
+            els.textEditor.value = text;
+            setActiveFileBadge(file.name);
+            renderFileList();
+            refreshDocumentState();
+            setViewMode('read');
+            showToast(`Fichier « ${file.name} » déposé.`, 'success');
+        });
+
+        // --- NETTOYAGE MARKDOWN POUR UNE LECTURE VOCALE NATURELLE ---
+        function cleanMarkdownForSpeech(md) {
+            if (!md) return '';
+            let text = md.replace(/\r\n/g, '\n');
+
+            // Supprimer le frontmatter YAML en tout début de fichier (--- ... ---)
+            text = text.replace(/^---\n[\s\S]*?\n---\n?/, '');
+
+            // Supprimer les commentaires HTML
+            text = text.replace(/<!--[\s\S]*?-->/g, '');
+
+            // Ignorer les blocs de code ```...```
+            text = text.replace(/```[\s\S]*?```/g, '\n');
+
+            // Supprimer les images Markdown ![alt](url)
+            text = text.replace(/!\[[^\]]*\]\([^)]*\)/g, '');
+
+            // Liens Markdown [texte](url) -> garder le texte lisible
+            text = text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
+
+            // Wikilinks Obsidian [[cible|alias]] -> alias ; [[page]] -> page
+            text = text.replace(/\[\[([^|\]]+)\|([^\]]+)\]\]/g, '$2');
+            text = text.replace(/\[\[([^\]]+)\]\]/g, '$1');
+
+            // Supprimer les balises HTML résiduelles
+            text = text.replace(/<\/?[a-zA-Z][^>]*>/g, '');
+
+            // Nettoyer ligne par ligne
+            text = text.split('\n').map(line => {
+                let l = line.trim();
+                if (/^(-{3,}|\*{3,}|_{3,})$/.test(l)) return '';
+                if (/^\|?[\s:-]+\|[\s|:-]*$/.test(l)) return '';
+                l = l.replace(/^#{1,6}\s+/, '');
+                l = l.replace(/^>+\s?/, '');
+                l = l.replace(/^[-*+]\s+\[[ xX]\]\s+/, '');
+                l = l.replace(/^[-*+]\s+/, '');
+                if (l.startsWith('|') && l.endsWith('|')) {
+                    l = l.slice(1, -1).split('|').map(c => c.trim()).filter(Boolean).join('. ');
+                }
+                return l;
+            }).join('\n');
+
+            // Supprimer les marqueurs inline sans casser les snake_case
+            text = text.replace(/`([^`]+)`/g, '$1');
+            text = text.replace(/\*\*\*(.+?)\*\*\*/g, '$1');
+            text = text.replace(/\*\*(.+?)\*\*/g, '$1');
+            text = text.replace(/(?<!\w)__(.+?)__(?!\w)/g, '$1');
+            text = text.replace(/\*([^*\n]+)\*/g, '$1');
+            text = text.replace(/(?<!\w)_([^_\n]+)_(?!\w)/g, '$1');
+            text = text.replace(/~~(.*?)~~/g, '$1');
+            text = text.replace(/==(.*?)==/g, '$1');
+
+            text = text.replace(/[ \t]{2,}/g, ' ');
+            text = text.replace(/\n{3,}/g, '\n\n');
+            return text.trim();
+        }
+
+        // --- GESTION DES VOIX (WINDOWS 11 / EDGE / CHROME) ---
         const synth = window.speechSynthesis;
-        let activeUtterance = null;
 
         function getAccentLabel(langCode) {
             const lower = (langCode || '').toLowerCase();
@@ -579,7 +1175,7 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             if (lower.includes('ie')) return 'IE';
             if (lower.includes('in')) return 'IN';
             if (lower.startsWith('en')) return 'EN';
-            return langCode.toUpperCase();
+            return (langCode || 'EN').toUpperCase();
         }
 
         function updateAccentBadge() {
@@ -600,17 +1196,13 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
                 ? allVoices.filter(v => v.lang.toLowerCase().startsWith('en'))
                 : allVoices;
 
-            if (filtered.length === 0) {
-                filtered = allVoices;
-            }
+            if (filtered.length === 0) filtered = allVoices;
 
-            // Tri intelligent : voix anglaises d'abord, puis voix naturelles Windows 11 / Edge / Google
             filtered.sort((a, b) => {
                 const aEn = a.lang.toLowerCase().startsWith('en') ? 1 : 0;
                 const bEn = b.lang.toLowerCase().startsWith('en') ? 1 : 0;
                 if (aEn !== bEn) return bEn - aEn;
 
-                // Priorité aux voix haute qualité connues sous Windows 11 / Edge / Chrome
                 const priorityRegex = /aria|jenny|guy|sonia|ryan|libby|natasha|william|natural|online|google us english|google uk english/i;
                 const aPrio = priorityRegex.test(a.name) ? 1 : 0;
                 const bPrio = priorityRegex.test(b.name) ? 1 : 0;
@@ -632,7 +1224,6 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
                 els.voiceSelect.appendChild(option);
             });
 
-            // Conserver la voix actuelle ou sélectionner la meilleure voix anglaise par défaut
             if (state.selectedVoiceURI && filtered.some(v => v.voiceURI === state.selectedVoiceURI)) {
                 els.voiceSelect.value = state.selectedVoiceURI;
             } else if (filtered.length > 0) {
@@ -643,25 +1234,27 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             updateAccentBadge();
         }
 
-        loadVoices();
         if (speechSynthesis.onvoiceschanged !== undefined) {
             speechSynthesis.onvoiceschanged = loadVoices;
         }
-        els.englishOnlyToggle.addEventListener('change', loadVoices);
+        els.englishOnlyToggle.addEventListener('change', () => {
+            saveSettings();
+            loadVoices();
+        });
         els.voiceSelect.addEventListener('change', (e) => {
             state.selectedVoiceURI = e.target.value;
+            saveSettings();
             updateAccentBadge();
             if (state.isPlaying && !state.isPaused) {
                 speakCurrentSentence();
             }
         });
 
-        // --- DÉCOUPAGE INTELLIGENT EN PHRASES (PRÉSERVANT LES ABRÉVIATIONS ANGLAISES) ---
+        // --- DÉCOUPAGE INTELLIGENT EN PHRASES ---
         function splitEnglishSentences(rawText) {
             const text = rawText.trim();
             if (!text) return [];
 
-            // Protection temporaire des abréviations anglaises courantes pour éviter les coupures artificielles
             const PLACEHOLDER = '\uE000';
             const abbreviations = [
                 'Mr.', 'Mrs.', 'Ms.', 'Dr.', 'Prof.', 'Sr.', 'Jr.', 'St.', 'Rev.', 'Hon.',
@@ -676,18 +1269,15 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
                 let workingPara = para.trim();
                 if (!workingPara) return;
 
-                // Remplacer les points des abréviations par le caractère de substitution
                 abbreviations.forEach(abbr => {
                     const escaped = abbr.replace(/\./g, '\\.');
                     const regex = new RegExp(`\\b${escaped}`, 'gi');
                     workingPara = workingPara.replace(regex, (match) => match.replace(/\./g, PLACEHOLDER));
                 });
 
-                // Découpage sur ponctuation forte (. ! ? …) suivie d'un espace ou fin de paragraphe
                 const rawChunks = workingPara.match(/[^.!?…]+[.!?…]+(?:["'”’)\]]+)?(?:\s|$)|[^.!?…]+$/g) || [workingPara];
 
                 rawChunks.forEach(chunk => {
-                    // Restaurer les vrais points dans les abréviations
                     const restored = chunk.replace(new RegExp(PLACEHOLDER, 'g'), '.').trim();
                     if (restored) {
                         const words = restored.split(/\s+/).filter(Boolean).length;
@@ -703,10 +1293,14 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             return sentencesList;
         }
 
-        // --- STATISTIQUES, TEMPS RESTANT & RENDU DE LA VUE LECTURE ---
+        // --- STATISTIQUES, TEMPS RESTANT & VUE LECTURE ---
         function refreshDocumentState() {
             const raw = els.textEditor.value;
-            state.sentences = splitEnglishSentences(raw);
+            const textForSpeech = els.cleanMarkdownToggle.checked
+                ? cleanMarkdownForSpeech(raw)
+                : raw;
+
+            state.sentences = splitEnglishSentences(textForSpeech);
 
             const totalWords = state.sentences.reduce((sum, s) => sum + s.wordCount, 0);
             els.wordCountLabel.textContent = `${totalWords} mot${totalWords > 1 ? 's' : ''}`;
@@ -723,20 +1317,17 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
         function updateProgressAndTime() {
             const total = state.sentences.length;
             const currentPos = total > 0 ? Math.min(state.currentIndex + 1, total) : 0;
-            const completedCount = (state.isPlaying || state.isPaused) ? state.currentIndex : state.currentIndex;
-            const percent = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+            const percent = total > 0 ? Math.round((state.currentIndex / total) * 100) : 0;
 
             els.sentenceProgressText.textContent = `Phrase ${currentPos} / ${total}`;
             els.percentText.textContent = `${percent}%`;
             els.globalProgressBar.style.width = `${percent}%`;
 
-            // Calcul des mots restants à partir de la phrase actuelle
             let remainingWords = 0;
             for (let i = state.currentIndex; i < total; i++) {
                 remainingWords += state.sentences[i].wordCount;
             }
 
-            // Vitesse moyenne en anglais : ~165 mots/min à 1.0x
             const wordsPerMin = 165 * state.rate;
             const minutesLeft = remainingWords / wordsPerMin;
 
@@ -755,7 +1346,7 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             els.readingView.innerHTML = '';
 
             if (state.sentences.length === 0) {
-                els.readingView.innerHTML = `<p class="text-slate-400 italic">Aucun texte disponible. Passez en mode « Édition / Collage » ou chargez l'exemple anglais.</p>`;
+                els.readingView.innerHTML = `<p class="text-slate-400 italic">Aucun texte chargé. Sélectionnez un fichier <strong>.md</strong> dans le panneau de gauche ou chargez l'exemple.</p>`;
                 return;
             }
 
@@ -795,22 +1386,23 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             updateProgressAndTime();
         }
 
-        // --- BASCULE ENTRE ÉDITION ET LECTURE SUIVIE ---
+        // --- BASCULE LECTURE SUIVIE / MARKDOWN BRUT ---
         function setViewMode(mode) {
             state.viewMode = mode;
+            const activeClass = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
+            const inactiveClass = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+
             if (mode === 'edit') {
                 els.textEditor.classList.remove('hidden');
                 els.readingView.classList.add('hidden');
-
-                els.tabEditMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
-                els.tabReadMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+                els.tabEditMode.className = activeClass;
+                els.tabReadMode.className = inactiveClass;
             } else {
                 renderReadingSentences();
                 els.textEditor.classList.add('hidden');
                 els.readingView.classList.remove('hidden');
-
-                els.tabReadMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-white dark:bg-neutral-700 text-slate-900 dark:text-white shadow-xs transition cursor-pointer';
-                els.tabEditMode.className = 'flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition cursor-pointer';
+                els.tabReadMode.className = activeClass;
+                els.tabEditMode.className = inactiveClass;
                 highlightCurrentSentence();
             }
         }
@@ -818,7 +1410,14 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
         els.tabEditMode.addEventListener('click', () => setViewMode('edit'));
         els.tabReadMode.addEventListener('click', () => setViewMode('read'));
 
-        // --- MOTEUR TTS (CONTOURNEMENT DU BUG CHROME 15s VIA LECTURE PHRASE PAR PHRASE) ---
+        els.cleanMarkdownToggle.addEventListener('change', () => {
+            if (state.isPlaying) stopReading();
+            saveSettings();
+            refreshDocumentState();
+        });
+        els.autoScrollToggle.addEventListener('change', saveSettings);
+
+        // --- MOTEUR TTS (LECTURE PHRASE PAR PHRASE) ---
         function updateTransportUI() {
             if (state.isPlaying && !state.isPaused) {
                 els.playIcon.classList.add('hidden');
@@ -845,7 +1444,7 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             if (state.sentences.length === 0) {
                 refreshDocumentState();
                 if (state.sentences.length === 0) {
-                    showToast('Veuillez saisir ou importer un texte anglais à lire.', 'warning');
+                    showToast('Sélectionnez d’abord un fichier .md à lire.', 'warning');
                     return;
                 }
             }
@@ -854,12 +1453,11 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
                 setViewMode('read');
             }
 
-            // Nettoyage propre avant chaque phrase (évite le blocage des 15s sous Chrome/Windows)
             synth.cancel();
 
             if (state.currentIndex >= state.sentences.length) {
                 stopReading();
-                showToast('Lecture du document terminée !', 'success');
+                showToast('Lecture du fichier terminée !', 'success');
                 return;
             }
 
@@ -905,7 +1503,6 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
                 stopReading();
             };
 
-            activeUtterance = utterance;
             state.isPlaying = true;
             state.isPaused = false;
             updateTransportUI();
@@ -955,185 +1552,42 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
             }
         });
 
-        // --- CONTRÔLES VITESSE & PITCH (APPLIQUÉS DÈS LA PHRASE SUIVANTE) ---
+        // --- VITESSE & PITCH ---
         els.rateSlider.addEventListener('input', (e) => {
             state.rate = parseFloat(e.target.value);
             els.rateValue.textContent = `${state.rate.toFixed(1)}x`;
+            saveSettings();
             updateProgressAndTime();
         });
-
         els.resetRateBtn.addEventListener('click', () => {
             state.rate = 1.0;
             els.rateSlider.value = 1.0;
             els.rateValue.textContent = '1.0x';
+            saveSettings();
             updateProgressAndTime();
         });
 
         els.pitchSlider.addEventListener('input', (e) => {
             state.pitch = parseFloat(e.target.value);
             els.pitchValue.textContent = state.pitch.toFixed(2).replace(/\.00$/, '.0');
+            saveSettings();
         });
-
         els.resetPitchBtn.addEventListener('click', () => {
             state.pitch = 1.0;
             els.pitchSlider.value = 1.0;
             els.pitchValue.textContent = '1.0';
+            saveSettings();
         });
 
-        // --- IMPORTATION GOOGLE DOCS (REGEX /\/d\/([a-zA-Z0-9-_]+)/) ---
-        function extractGoogleDocId(input) {
-            const match = input.match(/\/d\/([a-zA-Z0-9-_]+)/);
-            if (match && match[1]) return match[1];
-
-            // Support également si l'utilisateur colle directement l'ID pur
-            const rawId = input.trim().match(/^([a-zA-Z0-9-_]{25,})$/);
-            return rawId ? rawId[1] : null;
-        }
-
-        els.gdocsUrlInput.addEventListener('input', () => {
-            const val = els.gdocsUrlInput.value.trim();
-            els.clearUrlBtn.classList.toggle('hidden', !val);
-
-            const id = extractGoogleDocId(val);
-            if (id) {
-                els.docIdBadge.textContent = `ID : ${id.slice(0, 14)}…`;
-                els.docIdBadge.classList.remove('hidden');
-                state.exportUrl = `https://docs.google.com/document/d/${id}/export?format=txt`;
-                els.openRawExportLink.href = state.exportUrl;
-            } else {
-                els.docIdBadge.classList.add('hidden');
-                state.exportUrl = '';
-            }
-        });
-
-        els.clearUrlBtn.addEventListener('click', () => {
-            els.gdocsUrlInput.value = '';
-            els.clearUrlBtn.classList.add('hidden');
-            els.docIdBadge.classList.add('hidden');
-            els.corsHelpBanner.classList.add('hidden');
-            state.exportUrl = '';
-        });
-
-        els.closeCorsBannerBtn.addEventListener('click', () => {
-            els.corsHelpBanner.classList.add('hidden');
-        });
-
-        async function importFromGoogleDocs() {
-            const url = els.gdocsUrlInput.value.trim();
-            if (!url) {
-                showToast('Collez d’abord le lien de votre Google Docs.', 'warning');
-                els.gdocsUrlInput.focus();
-                return;
-            }
-
-            const docId = extractGoogleDocId(url);
-            if (!docId) {
-                showToast('Lien invalide : impossible de détecter l’identifiant du document (/d/ID).', 'error');
-                return;
-            }
-
-            const exportUrl = `https://docs.google.com/document/d/${docId}/export?format=txt`;
-            state.exportUrl = exportUrl;
-            els.openRawExportLink.href = exportUrl;
-
-            const originalContent = els.fetchDocBtn.innerHTML;
-            els.fetchDocBtn.disabled = true;
-            els.fetchDocBtn.innerHTML = `<svg class="animate-spin h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg><span>Chargement...</span>`;
-
-            try {
-                const response = await fetch(exportUrl);
-                if (!response.ok) {
-                    throw new Error(`HTTP ${response.status}`);
-                }
-
-                const text = await response.text();
-                // Si Google retourne une page HTML d'authentification
-                if (text.trim().startsWith('<!DOCTYPE html>') || text.includes('accounts.google.com')) {
-                    throw new Error('PRIVATE_DOC');
-                }
-
-                stopReading();
-                els.corsHelpBanner.classList.add('hidden');
-                els.textEditor.value = text.trim();
-                refreshDocumentState();
-                setViewMode('read');
-                showToast('Document Google Docs importé avec succès !', 'success');
-
-            } catch (err) {
-                console.warn('CORS ou document privé:', err);
-                els.corsHelpBanner.classList.remove('hidden');
-                showToast('Accès direct restreint : consultez les options ci-dessus.', 'warning');
-            } finally {
-                els.fetchDocBtn.disabled = false;
-                els.fetchDocBtn.innerHTML = originalContent;
-                lucide.createIcons();
-            }
-        }
-
-        els.fetchDocBtn.addEventListener('click', importFromGoogleDocs);
-        els.gdocsUrlInput.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter') importFromGoogleDocs();
-        });
-
-        // --- IMPORTATION DE FICHIER LOCAL (.txt / .md) ---
-        els.importFileBtn.addEventListener('click', () => {
-            els.localFileInput.click();
-        });
-
-        els.localFileInput.addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = (event) => {
-                stopReading();
-                els.corsHelpBanner.classList.add('hidden');
-                els.textEditor.value = event.target.result;
-                refreshDocumentState();
-                setViewMode('read');
-                showToast(`Fichier « ${file.name} » importé !`, 'success');
-            };
-            reader.onerror = () => {
-                showToast('Erreur lors de la lecture du fichier local.', 'error');
-            };
-            reader.readAsText(file, 'UTF-8');
-            e.target.value = '';
-        });
-
-        // --- PRESSE-PAPIERS & ÉDITION ---
-        async function pasteFromClipboard() {
-            try {
-                if (navigator.clipboard && navigator.clipboard.readText) {
-                    const clip = await navigator.clipboard.readText();
-                    if (clip && clip.trim()) {
-                        stopReading();
-                        els.textEditor.value = clip.trim();
-                        refreshDocumentState();
-                        setViewMode('read');
-                        showToast('Texte collé depuis le presse-papiers !', 'success');
-                        return;
-                    } else {
-                        showToast('Votre presse-papiers est vide.', 'warning');
-                        return;
-                    }
-                }
-            } catch (err) {
-                // Fallback si l'iframe bloque clipboard.readText()
-            }
-            setViewMode('edit');
-            els.textEditor.focus();
-            showToast('Appuyez sur Ctrl + V dans la zone de texte pour coller.', 'info');
-        }
-
-        els.pasteClipboardBtn.addEventListener('click', pasteFromClipboard);
-        els.bannerPasteBtn.addEventListener('click', pasteFromClipboard);
-
+        // --- ÉDITION, EXEMPLE & EFFACER ---
         els.clearTextBtn.addEventListener('click', () => {
             stopReading();
+            state.activeFilePath = '';
+            setActiveFileBadge('');
             els.textEditor.value = '';
+            renderFileList();
             refreshDocumentState();
-            setViewMode('edit');
-            showToast('Zone de texte effacée.', 'info');
+            showToast('Contenu effacé.', 'info');
         });
 
         els.textEditor.addEventListener('input', () => {
@@ -1143,19 +1597,18 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
 
         els.loadSampleBtn.addEventListener('click', () => {
             stopReading();
-            els.textEditor.value = SAMPLE_ENGLISH_TEXT;
+            state.activeFilePath = '';
+            setActiveFileBadge('exemple.md');
+            els.textEditor.value = SAMPLE_MARKDOWN;
+            renderFileList();
             refreshDocumentState();
             setViewMode('read');
-            showToast('Exemple anglais chargé ! Appuyez sur Lecture ou Espace.', 'success');
+            showToast('Exemple .md chargé !', 'success');
         });
 
-        // --- MODALE RACCOURCIS & RACCOURCIS CLAVIER GLOBAUX ---
-        els.shortcutsHelpBtn.addEventListener('click', () => {
-            els.shortcutsModal.classList.remove('hidden');
-        });
-        els.closeShortcutsModalBtn.addEventListener('click', () => {
-            els.shortcutsModal.classList.add('hidden');
-        });
+        // --- MODALE RACCOURCIS & RACCOURCIS CLAVIER ---
+        els.shortcutsHelpBtn.addEventListener('click', () => els.shortcutsModal.classList.remove('hidden'));
+        els.closeShortcutsModalBtn.addEventListener('click', () => els.shortcutsModal.classList.add('hidden'));
         els.shortcutsModal.addEventListener('click', (e) => {
             if (e.target === els.shortcutsModal) els.shortcutsModal.classList.add('hidden');
         });
@@ -1168,7 +1621,6 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
                 els.shortcutsModal.classList.add('hidden');
                 return;
             }
-
             if (isInputFocused) return;
 
             if (e.code === 'Space') {
@@ -1184,10 +1636,15 @@ For the most natural experience on Windows 11, open this app in Microsoft Edge a
         });
 
         // --- INITIALISATION ---
-        window.addEventListener('DOMContentLoaded', () => {
-            initTheme();
-            els.textEditor.value = SAMPLE_ENGLISH_TEXT;
+        window.addEventListener('DOMContentLoaded', async () => {
+            applySavedSettings();
+            loadVoices();
+            els.textEditor.value = SAMPLE_MARKDOWN;
+            setActiveFileBadge('exemple.md');
             refreshDocumentState();
+            setViewMode('read');
+
+            await restoreRememberedFolder();
         });
 
         window.addEventListener('beforeunload', () => {
